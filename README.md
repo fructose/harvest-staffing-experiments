@@ -117,4 +117,4 @@ Use an issue for a question or proposed change and a pull request for code or do
 
 ## Contact
 
-*Maintainer name and contact email to be added.* Repository members can use [GitHub Issues](https://github.com/fructose/harvest-staffing-experiments/issues) for questions about the code or experiments.
+* Sanchita Das, contact email: sanchitadaskgp@gmail.com.* Repository members can use [GitHub Issues](https://github.com/fructose/harvest-staffing-experiments/issues) for questions about the code or experiments.

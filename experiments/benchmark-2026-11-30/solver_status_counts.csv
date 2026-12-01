@@ -1,0 +1,9 @@
+uncertainty,forecast,status,certified,passes
+higher,initial,2,True,20856
+higher,initial,lower_bound_attained,True,5940
+higher,weekly,2,True,20838
+higher,weekly,lower_bound_attained,True,5958
+lower,initial,2,True,21049
+lower,initial,lower_bound_attained,True,5786
+lower,weekly,2,True,21060
+lower,weekly,lower_bound_attained,True,5775

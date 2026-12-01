@@ -1,0 +1,19 @@
+{
+  "attempted": 1024,
+  "validated": 1024,
+  "weekly_audits": 11264,
+  "hierarchy_incomplete_weeks": 0,
+  "orders_changed_with_weekly_releases": {
+    "lower": 0,
+    "higher": 0
+  },
+  "mean_contribution": {
+    "lower:initial": 839.7104391274305,
+    "lower:weekly": 839.9958934425347,
+    "higher:initial": 830.7553362676432,
+    "higher:weekly": 830.8704013496962
+  },
+  "reference_compared": true,
+  "reference_absolute_tolerance": 0.0001,
+  "reference_disagreements": []
+}

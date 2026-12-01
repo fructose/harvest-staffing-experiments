@@ -1,0 +1,13 @@
+{
+  "season_ids_in_order": [
+    255,
+    127,
+    37,
+    0
+  ],
+  "single_process": true,
+  "full_bank_processes": 5,
+  "matched_cells": 16,
+  "max_allowed_outcome_deviation": 0.0001,
+  "same_path_hashes_and_orders": true
+}

@@ -1,0 +1,26 @@
+{
+  "group": "benchmark_factorial",
+  "source_sha256": "85c75942b67acf14e0c614d08fd4d102789d09c084109d295e49b85b3ab4732f",
+  "design_sha256": "aa86b603ab6e2e8e5423b828e85709535fa2117cd98910206222fb6111af1b96",
+  "driver_sha256": "7429e054f5303f47e46b137781d6c62c312ff267969df1af969cab7eb04226e3",
+  "validation_sha256": "5953c9d94664f910483b6d57c87a2c3c35069f5b866c469b29d722ba9525bb55",
+  "tests_passed": 54,
+  "python": "3.12.7",
+  "gurobi": [
+    13,
+    0,
+    3
+  ],
+  "numpy": "1.26.4",
+  "processes": 5,
+  "paths": 512,
+  "policy_seasons": 1024,
+  "input_sha256": {
+    "Appendix_A_B_Review_Nov_25_Morning.tex": "987fcc64f3ed07705ab00b26bfde7c21c0b0ec2c11655d676a83dfe8924724f8",
+    "design.json": "aa86b603ab6e2e8e5423b828e85709535fa2117cd98910206222fb6111af1b96",
+    "effective_inputs.json": "6dc8622979973badd946f4abebc991da49a0df9c451e11016cc324e504a3beb8",
+    "frozen_simulation_source.zip": "8ab80fb33ac87c86d249b289992f5617a3f1182f5fcc35dd9741e1ee044fc570",
+    "input_table.csv": "61a786221efa48833fafc1904651c5d64a9667c5f41683f4a1961f866a092999",
+    "season_path_hashes.csv": "cff46e308cfe04506e05f0312103daf7cd2893021b06b694634dcc10fa889b96"
+  }
+}

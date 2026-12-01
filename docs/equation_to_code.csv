@@ -1,0 +1,281 @@
+equation_label,implementation,scope
+eq:state,domain.py + simulator.py,implemented_observed_state_and_transition
+eq:state:1,domain.py + simulator.py,implemented_observed_state_and_transition
+eq:state:2,domain.py + simulator.py,implemented_observed_state_and_transition
+eq:observed_history,domain.py + simulator.py,implemented_observed_state_and_transition
+eq:information_component,domain.py + simulator.py,implemented_observed_state_and_transition
+eq:action,domain.py + simulator.py,implemented_observed_state_and_transition
+eq:transition,domain.py + simulator.py,implemented_observed_state_and_transition
+eq:benchmark_contract_timing,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:benchmark_contract_timing:1,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:benchmark_contract_timing:2,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:benchmark_batch_size_bounds,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:benchmark_batch_size_bounds:1,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:benchmark_batch_size_bounds:2,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:benchmark_batch_size_bounds:3,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:benchmark_batch_size_bounds:4,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:benchmark_batch_size_bounds:5,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:window_cutoff,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:window_cutoff:1,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:window_cutoff:2,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:windows,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:benchmark_window_admissibility,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:batch_use_requirement,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:batch_use_requirement:1,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:batch_use_requirement:2,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:implemented_order_size,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:implemented_order_size:1,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:implemented_order_size:2,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:implemented_order_size:3,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:implemented_order_size:4,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:implemented_contract_timing,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:implemented_contract_timing:1,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:implemented_contract_timing:2,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:implemented_contract_timing:3,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:implemented_contract_timing:4,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:unfinalized_labels,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:remaining_windows,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:current_windows,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:eligible,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:current_window_packing,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:last_required_cutoff,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:record,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:retained_future_windows,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:contract_current_totals,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:contract_current_totals:1,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:contract_current_totals:2,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:arrival_timing,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:no_current_order_capacity,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:no_current_order_capacity:1,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:no_current_order_capacity:2,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:availability,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:contract_scheduling_bound,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:contract_scheduling_bound:1,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:contract_scheduling_bound:2,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:contract_scheduling_bound:3,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:benchmark_window_reproduction,regimes.py + optimization/model.py + validation.py,implemented_contract_and_window_rules
+eq:nesting,regimes.py / manuscript analytical statement,structural_inclusion_not_a_policy_profit_guarantee
+eq:nesting:1,regimes.py / manuscript analytical statement,structural_inclusion_not_a_policy_profit_guarantee
+eq:nesting:2,regimes.py / manuscript analytical statement,structural_inclusion_not_a_policy_profit_guarantee
+eq:nesting:3,regimes.py / manuscript analytical statement,structural_inclusion_not_a_policy_profit_guarantee
+eq:nesting:4,regimes.py / manuscript analytical statement,structural_inclusion_not_a_policy_profit_guarantee
+eq:nesting:5,regimes.py / manuscript analytical statement,structural_inclusion_not_a_policy_profit_guarantee
+eq:balance,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:balance:1,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:balance:2,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:harvestbounds,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:harvestbounds:1,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:harvestbounds:2,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:harvestbounds:3,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:harvestbounds:4,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:backlog_boundaries,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:backlog_boundaries:1,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:backlog_boundaries:2,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:backlog_boundaries:3,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:operating_boundaries,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:operating_boundaries:1,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:operating_boundaries:2,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:operating_boundaries:3,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:operating_boundaries:4,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:operating_boundaries:5,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:operating_boundaries:6,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:operating_boundaries:7,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:capacity,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:schedule,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:schedule:1,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:schedule:2,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:schedule:5,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:hours,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:hours:1,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:hours:2,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:hours:3,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:hours:4,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:hours:5,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:hours:6,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:priority1,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:priority1:1,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:priority1:2,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:priority2,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:priority2:1,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:priority2:2,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:hourbound,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:hourbound:1,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:hourbound:2,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:outlay,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:seasoncap,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:budgetstate,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:budgetstate:1,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:budgetstate:2,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:budgetstate:3,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:budgetstate:4,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:current_affordability,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:contribution,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:terminal,physical.py + validation.py + optimization/model.py,implemented_physical_relationship
+eq:domestic_retention_domain,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:domestic_retention_domain:1,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:domestic_retention_domain:2,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:attrition,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:attrition:1,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:attrition:2,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:domestic_harvest_forecast,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:domestic_general_forecast,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:bootstrap_record,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:bootstrap_realization,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:bootstrap_forecast,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:bootstrap_initial_revision,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:positive_horizon_predictor,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:lagged_revision,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:qr,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:qr:1,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:qr:2,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:revision,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:publication,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:publishedchange,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:positive_part,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:horizon_zero_model,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:horizon_zero_response,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:horizon_zero_lagged_revision,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:horizon_zero_predictor,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:horizon_zero_regression,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:realization,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:tree_input_boundaries,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:tree_input_boundaries:1,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:tree_input_boundaries:2,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:sampler_initial_previous,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:sampler_weather,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:bootstrap_weather,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:quantile_weather_record,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:quantile_weather_path,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:sampler_innovations,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:sampler_quantile_uniforms,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:sampler_domestic_uniforms,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:sampler_independence,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:sampler_domestic_implementation,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:sampler_retention_draw,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:sampler_retention_boundaries,information/paths.py + optimization/model.py,implemented_sampler_or_forecast_definition
+eq:nonanticipative_action,domain.py + simulator.py,implemented_observed_state_and_transition
+eq:nonanticipative_action:1,domain.py + simulator.py,implemented_observed_state_and_transition
+eq:nonanticipative_action:2,domain.py + simulator.py,implemented_observed_state_and_transition
+eq:remaininglabels,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:remaininglabels:1,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:remaininglabels:2,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:fixedinputs,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:fixedinputs:1,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:fixedinputs:2,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:fixedinputs:3,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:fixedinputs:4,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:activation,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:activation:1,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:activation:2,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:size,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:size:1,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:size:2,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:size:3,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:size:4,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:selected_timing,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:selected_timing:1,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:selected_timing:2,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:selected_timing:3,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:selected_cutoff,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:plandomains,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:plandomains:1,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:plandomains:2,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:oldavailability,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planavailability,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planorders,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planworkers,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planned_initial_backlog,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planbalance,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planbalance:1,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planbalance:2,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planbounds,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planbounds:1,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planbounds:2,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planbounds:3,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planbounds:4,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:plancapacity,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planschedules,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planschedules:1,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planschedules:2,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planschedules:3,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planschedules:4,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planhours,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planhours:1,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planhours:2,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planhours:3,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planhours:4,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planhours:5,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planhours:6,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planpriority1,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planpriority1:1,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planpriority1:2,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planpriority2,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planpriority2:1,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planpriority2:2,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planned_operating_boundaries,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planned_operating_boundaries:1,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planned_operating_boundaries:2,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planned_operating_boundaries:3,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planned_operating_boundaries:4,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planned_operating_boundaries:5,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planned_operating_boundaries:6,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planned_operating_boundaries:7,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planned_backlog_boundaries,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planned_backlog_boundaries:1,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planned_backlog_boundaries:2,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:planoutlay,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:plancontribution,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:plancap,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:milp,optimization/model.py,implemented_remaining_season_MILP_or_derived_expression
+eq:tie_hierarchy,optimization/selection.py,implemented_numerical_hierarchy_with_declared_tolerances
+eq:tie_profit,optimization/selection.py,implemented_numerical_hierarchy_with_declared_tolerances
+eq:tie_staffing,optimization/selection.py,implemented_numerical_hierarchy_with_declared_tolerances
+eq:tie_hiring,optimization/selection.py,implemented_numerical_hierarchy_with_declared_tolerances
+eq:lex_weekly_order,optimization/selection.py,implemented_numerical_hierarchy_with_declared_tolerances
+eq:lex_full_order,optimization/selection.py,implemented_numerical_hierarchy_with_declared_tolerances
+eq:lex_exact_selection,optimization/selection.py,implemented_numerical_hierarchy_with_declared_tolerances
+eq:lex_protect_profit,optimization/selection.py,implemented_numerical_hierarchy_with_declared_tolerances
+eq:lex_protect_staffing,optimization/selection.py,implemented_numerical_hierarchy_with_declared_tolerances
+eq:lex_protect_hiring,optimization/selection.py,implemented_numerical_hierarchy_with_declared_tolerances
+eq:lex_protect_continuous,optimization/selection.py,implemented_numerical_hierarchy_with_declared_tolerances
+eq:lex_protect_integer,optimization/selection.py,implemented_numerical_hierarchy_with_declared_tolerances
+eq:currentaction,policies/lookahead.py,implemented_current_action_extraction
+eq:currentaction:1,policies/lookahead.py,implemented_current_action_extraction
+eq:currentaction:2,policies/lookahead.py,implemented_current_action_extraction
+eq:current_order_extraction,policies/lookahead.py,implemented_current_action_extraction
+eq:current_order_extraction:1,policies/lookahead.py,implemented_current_action_extraction
+eq:current_order_extraction:2,policies/lookahead.py,implemented_current_action_extraction
+eq:closedloop,domain.py + simulator.py,implemented_observed_state_and_transition
+eq:policyvalue,evaluation.py + simulator.py,estimated_by_realized_sample_mean_not_exact_expectation
+eq:initial_state_averaged_value,evaluation.py + simulator.py,estimated_by_realized_sample_mean_not_exact_expectation
+eq:benchmark,manuscript analytical benchmark,not_numerically_solved_no_stochastic_optimality_claim
+eq:admissible_policy_bound,manuscript analytical benchmark,not_numerically_solved_no_stochastic_optimality_claim
+eq:lavalue,evaluation.py + simulator.py,estimated_by_realized_sample_mean_not_exact_expectation
+eq:timing_stress_volume,information/paths.py:timing_shift,implemented_controlled_stress_identity
+eq:ec-weekly-state,domain.py + simulator.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-ripening-forecast-vector,domain.py + simulator.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-observed-history,domain.py + simulator.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-information-component,domain.py + simulator.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-current-action,domain.py + simulator.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-harvest-bounds,physical.py + validation.py + optimization/model.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-backlog-balance,physical.py + validation.py + optimization/model.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-opening-backlog,physical.py + validation.py + optimization/model.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-preharvest-backlog,physical.py + validation.py + optimization/model.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-postharvest-backlog,physical.py + validation.py + optimization/model.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-outside-harvest-crop,physical.py + validation.py + optimization/model.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-outside-harvest-labor,physical.py + validation.py + optimization/model.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-scheduled-workers,physical.py + validation.py + optimization/model.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-regular-hours,physical.py + validation.py + optimization/model.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-overtime-hours,physical.py + validation.py + optimization/model.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-productive-hours,physical.py + validation.py + optimization/model.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-harvest-capacity,physical.py + validation.py + optimization/model.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-foreign-productive-use,physical.py + validation.py + optimization/model.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-domestic-scheduling-priority,physical.py + validation.py + optimization/model.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-domestic-hours-priority,physical.py + validation.py + optimization/model.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-foreign-use-domain,physical.py + validation.py + optimization/model.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-inherited-worker-count,physical.py + validation.py + optimization/model.py,EC.1 equivalent of reviewed Appendix A equation
+eq:ec-foreign-hours-bound,physical.py + validation.py + optimization/model.py,EC.1 equivalent of reviewed Appendix A equation
+Proposition 4.1,policies/fixed_window.py,finite expected marginal benefits and fixed charge
+Proposition 4.2,policies/fixed_window.py,sufficient condition proved in EC.2.1
+Policy 3 maximin,optimization/model.py + policies/protective.py,finite stress paths and shared hires
+Weekly independent audit,study/run_experiments.py,recompute realized crop and financial ledger from actions

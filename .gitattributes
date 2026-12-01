@@ -1,0 +1,4 @@
+# Preserve archived bytes, including the original CSV line endings.
+*.csv -text whitespace=cr-at-eol
+docs/Appendix_A_B_Review.tex -text -whitespace
+experiments/*/inputs/Appendix_A_B_Review_Nov_25_Morning.tex -text -whitespace

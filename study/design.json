@@ -1,0 +1,56 @@
+{
+  "master_seed": 20261129,
+  "model": {
+    "final_week": 11,
+    "harvest_start": 6,
+    "harvest_end": 11,
+    "lead_time": 4,
+    "min_duration": 2,
+    "max_duration": 6,
+    "batch_cap": 10,
+    "candidates": [
+      {"label": 1, "reference_duration": 6, "benchmark_start": 6},
+      {"label": 2, "reference_duration": 4, "benchmark_start": 8},
+      {"label": 3, "reference_duration": 2, "benchmark_start": 10}
+    ],
+    "domestic_initial": 5,
+    "retention": 0.85,
+    "price_fresh": 10,
+    "price_late": 5,
+    "wage": 1,
+    "regular_hours": 4,
+    "overtime_hours": 1,
+    "productivity": 1,
+    "support_cost": 1.5,
+    "batch_cost": 2,
+    "worker_hiring_cost": 2,
+    "terminal_loss": 2,
+    "allowance": null,
+    "provenance": "prespecified synthetic workload and economic inputs"
+  },
+  "synthetic": {
+    "ripening_template": [14, 16, 20, 20, 16, 14],
+    "opposite_week_transfers": [6, 8, 6],
+    "volume_multipliers": [0.85, 1.0, 1.15],
+    "early_signal_accuracy": 0.7,
+    "late_signal_accuracy": 0.85,
+    "higher_retention_correlation": 0.25,
+    "robust_planning_fractions": [0.25, 0.40],
+    "realized_compression_fractions": [0.0, 0.25, 0.40, 0.55]
+  },
+  "samples": {
+    "budget_pilot": 32,
+    "benchmark_factorial": 256,
+    "adaptive_factorial": 128,
+    "lead_time": 128,
+    "across_seasons": 1000,
+    "frequency_screen": 128,
+    "frequency_holdout": 128,
+    "tail": 256,
+    "fixed_window": 128,
+    "data_informed": 32
+  },
+  "bootstrap_draws": 4000,
+  "update_sufficiency_share_of_weekly_contribution": 0.01,
+  "solver": {"weekly_time_limit": 20, "threads": 1, "seed": 20261129}
+}

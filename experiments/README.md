@@ -19,17 +19,17 @@ The archived source and fingerprints record the original execution, including it
 
 ## Reproduce this experiment
 
-Follow [the repository setup](../../README.md) and run from the repository root. Use a fresh output directory for each independent recreation.
+Follow [the repository setup](../README.md) and run from the repository root. Use a fresh output directory for each independent recreation.
 
 ```sh
 mkdir -p results/benchmark_reproduced
 python -m pytest -q --junitxml=results/benchmark_reproduced/validation.xml
 python study/recreate_benchmark.py \
-  --appendix experiments/policy-2-benchmark-forecast-updates/inputs/Appendix_A_B_Review_Nov_25_Morning.tex \
+  --appendix experiments/inputs/Appendix_A_B_Review_Nov_25_Morning.tex \
   --validation results/benchmark_reproduced/validation.xml \
   --output results/benchmark_reproduced \
-  --reference experiments/policy-2-benchmark-forecast-updates/run --workers 5
+  --reference experiments/run --workers 5
 python study/benchmark_diagnostics.py results/benchmark_reproduced --figures-only
 ```
 
-The master seed and Gurobi seed are both `20261129`. The [assumption register](../../study/BENCHMARK_RECREATION.md) describes the generator, tie-breaking, and audit tolerances.
+The master seed and Gurobi seed are both `20261129`. The [assumption register](../study/BENCHMARK_RECREATION.md) describes the generator, tie-breaking, and audit tolerances.

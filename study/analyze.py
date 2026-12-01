@@ -12,7 +12,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from harvest_staffing_model.evaluation import cvar
+from model.evaluation import cvar
 
 
 PURPLE, TEAL, RUST, GRAY = "#66569A", "#116B76", "#9C472D", "#697680"

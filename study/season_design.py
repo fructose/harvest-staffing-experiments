@@ -2,10 +2,10 @@
 from dataclasses import replace
 import numpy as np
 
-from harvest_staffing_model.domain import Observation
-from harvest_staffing_model.information.paths import SeasonPath
-from harvest_staffing_model.information.seeds import rng
-from harvest_staffing_model.policies.protective import concentrate
+from model.domain import Observation
+from model.information.paths import SeasonPath
+from model.information.seeds import rng
+from model.policies.protective import concentrate
 
 
 def released_path(inputs, season, split, actual, initial, releases, domestic, description, details):

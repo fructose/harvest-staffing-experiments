@@ -43,7 +43,7 @@ from .simulator import simulate
 from .tracking import Tracker
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def digest(value):
@@ -55,7 +55,7 @@ def digest(value):
 
 
 def code_hash():
-    files = sorted((ROOT / "src").rglob("*.py"))
+    files = sorted((ROOT / "model").rglob("*.py"))
     content = b"".join(
         str(p.relative_to(ROOT)).encode() + p.read_bytes() for p in files
     )
@@ -316,7 +316,7 @@ def run(
     with zipfile.ZipFile(
         directory / "source_snapshot.zip", "w", zipfile.ZIP_DEFLATED
     ) as archive:
-        for source in sorted((ROOT / "src").rglob("*.py")):
+        for source in sorted((ROOT / "model").rglob("*.py")):
             archive.write(source, str(source.relative_to(ROOT)))
     versions = {
         p: importlib.metadata.version(p)

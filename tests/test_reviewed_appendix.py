@@ -5,14 +5,14 @@ from itertools import product
 import numpy as np
 import pytest
 
-from harvest_staffing_model.domain import Action, Candidate, Order, SolverSettings, State
-from harvest_staffing_model.policies.fixed_window import inventory_order
-from harvest_staffing_model.policies.lookahead import LookaheadPolicy
-from harvest_staffing_model.policies.protective import RobustPolicy, concentrate
-from harvest_staffing_model.policies.static_forecast import StaticForecastPolicy
-from harvest_staffing_model.regimes import Regime
-from harvest_staffing_model.simulator import simulate
-from harvest_staffing_model.validation import check_action
+from model.domain import Action, Candidate, Order, SolverSettings, State
+from model.policies.fixed_window import inventory_order
+from model.policies.lookahead import LookaheadPolicy
+from model.policies.protective import RobustPolicy, concentrate
+from model.policies.static_forecast import StaticForecastPolicy
+from model.regimes import Regime
+from model.simulator import simulate
+from model.validation import check_action
 from test_model_cases import explicit_season, small_inputs, solver_env
 
 
@@ -23,7 +23,7 @@ def state_at(path, index, backlog=0.0, allowance=None, orders=()):
 
 
 def test_reviewed_tie_coordinates_use_due_orders_then_current_operations(small_inputs, solver_env):
-    from harvest_staffing_model.optimization.model import build_model
+    from model.optimization.model import build_model
     path = explicit_season(small_inputs, {3: 8, 4: 4})
     harvest = build_model(small_inputs, state_at(path, 2, orders=(
         Order(1, 2, 3, 4, 1),)),
@@ -134,7 +134,7 @@ def test_no_capacity_means_no_activity_and_one_lost_crop_charge(small_inputs, so
 
 
 def test_adaptive_catalog_permits_benchmark_and_earlier_optional_windows(small_inputs):
-    from harvest_staffing_model.regimes import catalog
+    from model.regimes import catalog
     inputs = replace(small_inputs, harvest_start=2, min_duration=1,
                      lead_time=1, candidates=(Candidate(1, 2, 3),))
     benchmark, required = catalog(inputs, Regime.BENCHMARK)
@@ -145,7 +145,7 @@ def test_adaptive_catalog_permits_benchmark_and_earlier_optional_windows(small_i
 
 
 def test_absent_gurobi_gap_metadata_is_diagnostic_only():
-    from harvest_staffing_model.optimization.selection import numeric_attribute
+    from model.optimization.selection import numeric_attribute
 
     class OnNumericTermination:
         @property

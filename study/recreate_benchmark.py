@@ -18,7 +18,7 @@ import zipfile
 import gurobipy as gp
 import numpy as np
 
-from harvest_staffing_model.regimes import Regime, catalog
+from model.regimes import Regime, catalog
 from run_experiments import (
     BASE, CONFIG, HERE, SETTINGS, hash_file, source_hash, store_source_snapshot,
 )
@@ -138,7 +138,7 @@ def run_frozen(archive, manifest, output, workers):
         run = output / "run"
         env = os.environ.copy()
         env.update(
-            PYTHONPATH=str(staged / "src"), PYTHONDONTWRITEBYTECODE="1",
+            PYTHONPATH=str(staged), PYTHONDONTWRITEBYTECODE="1",
             OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", WANDB_MODE="disabled",
         )
         subprocess.run(

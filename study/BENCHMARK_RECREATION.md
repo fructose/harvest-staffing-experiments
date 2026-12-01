@@ -29,7 +29,7 @@ The recreation adds two checks to the existing suite. Nine possible batch-size p
 From `replication/`, use the licensed Python 3.12 environment with the pinned dependencies. Use a new output directory for each independent recreation.
 
 ```sh
-export PYTHONPATH=src
+export PYTHONPATH=.
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 WANDB_MODE=disabled
 mkdir -p results/benchmark_recreation_review
 python -m pytest -q -p no:cacheprovider \

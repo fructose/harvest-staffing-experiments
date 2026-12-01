@@ -10,7 +10,7 @@ from itertools import product
 import gurobipy as gp
 import pytest
 
-from harvest_staffing_model.domain import (
+from model.domain import (
     Candidate,
     ModelInputs,
     Observation,
@@ -18,11 +18,11 @@ from harvest_staffing_model.domain import (
     SolverSettings,
     State,
 )
-from harvest_staffing_model.information.paths import SeasonPath
-from harvest_staffing_model.policies.lookahead import LookaheadPolicy
-from harvest_staffing_model.regimes import Regime
-from harvest_staffing_model.simulator import simulate
-from harvest_staffing_model.optimization.model import build_model
+from model.information.paths import SeasonPath
+from model.policies.lookahead import LookaheadPolicy
+from model.regimes import Regime
+from model.simulator import simulate
+from model.optimization.model import build_model
 
 
 @pytest.fixture

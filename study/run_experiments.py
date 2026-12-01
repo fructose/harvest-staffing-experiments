@@ -14,13 +14,13 @@ import zipfile
 import gurobipy as gp
 import numpy as np
 
-from harvest_staffing_model.domain import ModelInputs, SolverSettings
-from harvest_staffing_model.information.seeds import rng
-from harvest_staffing_model.policies.fixed_window import InventoryWindowPolicy, fixed_window_residual
-from harvest_staffing_model.policies.lookahead import LookaheadPolicy
-from harvest_staffing_model.policies.protective import RobustPolicy
-from harvest_staffing_model.regimes import Regime, Window
-from harvest_staffing_model.simulator import simulate
+from model.domain import ModelInputs, SolverSettings
+from model.information.seeds import rng
+from model.policies.fixed_window import InventoryWindowPolicy, fixed_window_residual
+from model.policies.lookahead import LookaheadPolicy
+from model.policies.protective import RobustPolicy
+from model.regimes import Regime, Window
+from model.simulator import simulate
 
 from season_design import data_informed_path, synthetic_path
 
@@ -77,7 +77,7 @@ def hash_file(path):
 
 def simulation_sources():
     """Keep analysis and rendering changes outside the simulation fingerprint."""
-    return sorted((HERE.parent / "src").rglob("*.py")) + [
+    return sorted((HERE.parent / "model").rglob("*.py")) + [
         HERE / "run_experiments.py", HERE / "season_design.py"
     ]
 

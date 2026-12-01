@@ -19,6 +19,72 @@ flowchart LR
 
 **Start with the [archived synthetic Benchmark](experiments/benchmark-2026-11-30).** Its run record links the frozen inputs, 1,024 season outcomes, weekly traces, figures, and Weights & Biases dashboard. To inspect the model, use the [equation-to-code map](docs/equation_to_code.csv) alongside the [reviewed appendix](docs/Appendix_A_B_Review.tex).
 
+## Folder hierarchy
+
+The tree shows the main tracked files and where to find the Benchmark inputs, traces, and figures.
+
+```text
+harvest-staffing-experiments/
+├── data/
+│   └── README.md
+├── docs/
+│   ├── Appendix_A_B_Review.tex
+│   ├── data_interfaces.md
+│   └── equation_to_code.csv
+├── experiments/
+│   └── benchmark-2026-11-30/
+│       ├── inputs/
+│       │   ├── Appendix_A_B_Review_Nov_25_Morning.tex
+│       │   ├── design.json
+│       │   ├── effective_inputs.json
+│       │   ├── freeze_manifest.json
+│       │   ├── frozen_simulation_source.zip
+│       │   ├── input_table.csv
+│       │   └── season_path_hashes.csv
+│       ├── run/
+│       │   ├── benchmark_factorial/
+│       │   │   ├── 00000.json.gz
+│       │   │   ├── …
+│       │   │   └── 00255.json.gz
+│       │   └── run_manifest.json
+│       ├── figures/
+│       │   ├── solver-and-contribution.png
+│       │   ├── weekly-crop-harvest-and-backlog.png
+│       │   └── weekly-labor-hours-and-orders.png
+│       ├── README.md
+│       ├── benchmark_summary.json
+│       ├── paired_forecast_effects.json
+│       └── season_summary.csv
+├── src/
+│   └── harvest_staffing/
+│       ├── information/
+│       ├── optimization/
+│       ├── policies/
+│       ├── simulator.py
+│       └── validation.py
+├── study/
+│   ├── ASSUMPTIONS.md
+│   ├── BENCHMARK_RECREATION.md
+│   ├── analyze.py
+│   ├── benchmark_diagnostics.py
+│   ├── design.json
+│   ├── recreate_benchmark.py
+│   ├── run_cutoff_factorial.py
+│   ├── run_experiments.py
+│   ├── run_sensitivity.py
+│   └── season_design.py
+├── tests/
+│   ├── README.md
+│   ├── test_model.py
+│   ├── test_model_cases.py
+│   └── test_reviewed_appendix.py
+├── .gitattributes
+├── .gitignore
+├── README.md
+├── pyproject.toml
+└── requirements.lock.txt
+```
+
 ## Citation
 
 Use this working-paper entry once the author list and publication details are confirmed.

@@ -82,13 +82,13 @@ harvest-staffing-experiments/
 
 ## Citation
 
-Use this working-paper entry once the author list and publication details are confirmed.
+Use this BibTeX entry to cite the working paper.
 
 ```bibtex
 @unpublished{harvest_staffing,
-  author = {AUTHOR LIST},
+  author = {Das, S. and Shunko, M. and Boussioux, L.},
   title  = {Harvest Staffing under Ripening and Labor Uncertainty},
-  year   = {YEAR},
+  year   = {2026},
   note   = {Working paper}
 }
 ```

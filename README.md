@@ -8,13 +8,10 @@ This repository contains the model, tests, and experiments for a study of advanc
 
 ```mermaid
 flowchart LR
-    A["Study design and seeds<br/>study/design.json"] --> B["Experiment runner<br/>study/run_experiments.py"]
-    C["Staffing model and policies<br/>model/"] --> B
-    D["Model equations and checks<br/>docs/ and tests/"] --> C
-    E["Input formats and data access<br/>data/"] --> A
-    B --> F["Local run outputs<br/>results/"]
-    F --> G["Analysis and plotting<br/>study/"]
-    G --> H["Archived runs, tables, and figures<br/>experiments/"]
+    A["model/<br/>Staffing model and simulator"] --> B["study/<br/>Run experiments and make plots"]
+    C["data/<br/>Data access instructions"] -.-> B
+    B --> D["results/<br/>Output from local runs"]
+    D --> E["experiments/<br/>Saved experiment inputs and results"]
 ```
 
 **Start with the [archived synthetic Benchmark](experiments).** Its run record links the frozen inputs, 1,024 season outcomes, weekly traces, figures, and Weights & Biases dashboard. To inspect the model, use the [equation-to-code map](docs/equation_to_code.csv) alongside the [reviewed appendix](docs/Appendix_A_B_Review.tex).
@@ -25,13 +22,13 @@ The tree shows the main tracked files and where to find the Benchmark inputs, tr
 
 ```text
 harvest-staffing-experiments/
-├── data/
+├── data/          Data access instructions
 │   └── README.md
-├── docs/
+├── docs/          Model equations and data formats
 │   ├── Appendix_A_B_Review.tex
 │   ├── data_interfaces.md
 │   └── equation_to_code.csv
-├── experiments/
+├── experiments/   Saved experiment inputs, results, and figures
 │   ├── inputs/
 │   │   ├── Appendix_A_B_Review_Nov_25_Morning.tex
 │   │   ├── design.json
@@ -54,13 +51,13 @@ harvest-staffing-experiments/
 │   ├── benchmark_summary.json
 │   ├── paired_forecast_effects.json
 │   └── season_summary.csv
-├── model/
+├── model/         Staffing model, hiring policies, and simulator
 │   ├── information/
 │   ├── optimization/
 │   ├── policies/
 │   ├── simulator.py
 │   └── validation.py
-├── study/
+├── study/         Experiment settings, run scripts, and plotting code
 │   ├── ASSUMPTIONS.md
 │   ├── BENCHMARK_RECREATION.md
 │   ├── analyze.py
@@ -71,7 +68,7 @@ harvest-staffing-experiments/
 │   ├── run_experiments.py
 │   ├── run_sensitivity.py
 │   └── season_design.py
-├── tests/
+├── tests/         Tests for the model and simulator
 │   ├── README.md
 │   ├── test_model.py
 │   ├── test_model_cases.py

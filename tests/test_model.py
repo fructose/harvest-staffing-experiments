@@ -5,7 +5,7 @@ import time
 import gurobipy as gp
 import numpy as np
 import pytest
-from harvest_staffing.domain import (
+from harvest_staffing_model.domain import (
     Action,
     Candidate,
     ModelInputs,
@@ -14,17 +14,17 @@ from harvest_staffing.domain import (
     SolverSettings,
     State,
 )
-from harvest_staffing.information.paths import SeasonPath, quantile_path, bootstrap_path
-from harvest_staffing.information.forecasts import synthetic_quantiles, QuantileModel
-from harvest_staffing.information.seeds import rng
-from harvest_staffing.policies.lookahead import LookaheadPolicy
-from harvest_staffing.regimes import Regime, catalog
-from harvest_staffing.simulator import simulate
-from harvest_staffing.validation import check_action
-from harvest_staffing.physical import apply_action
-from harvest_staffing.evaluation import cvar, paired
-from harvest_staffing.optimization.model import build_model
-from harvest_staffing.optimization.selection import select_plan
+from harvest_staffing_model.information.paths import SeasonPath, quantile_path, bootstrap_path
+from harvest_staffing_model.information.forecasts import synthetic_quantiles, QuantileModel
+from harvest_staffing_model.information.seeds import rng
+from harvest_staffing_model.policies.lookahead import LookaheadPolicy
+from harvest_staffing_model.regimes import Regime, catalog
+from harvest_staffing_model.simulator import simulate
+from harvest_staffing_model.validation import check_action
+from harvest_staffing_model.physical import apply_action
+from harvest_staffing_model.evaluation import cvar, paired
+from harvest_staffing_model.optimization.model import build_model
+from harvest_staffing_model.optimization.selection import select_plan
 
 
 @pytest.fixture
@@ -123,7 +123,7 @@ def test_zero_allowance_required_is_failure(inputs, env):
     assert not result["outcome"]["completed"]
     assert result["outcome"]["profit"] is None
     assert result["failures"][0]["check"] == "policy_no_action"
-    from harvest_staffing.evaluation import summarize
+    from harvest_staffing_model.evaluation import summarize
 
     s = summarize([result["outcome"]], {"profit_min": 0, "fresh_fraction_min": 0.95})
     assert (
@@ -319,7 +319,7 @@ def test_secondary_timeout_preserves_profit_and_stops(inputs, env, with_incumben
     assert diag["last_certified_pass"] == 1
     assert not diag["hierarchy_complete"]
     assert len(records) == 2 and proxy.calls == 2
-    from harvest_staffing.optimization.selection import value, feasibility
+    from harvest_staffing_model.optimization.selection import value, feasibility
 
     assert (
         value(plan.profit, vector)
@@ -344,7 +344,7 @@ def test_quantile_rearrangement_and_endpoint_rules():
 
 
 def test_fit_quantiles_exact_linear_response():
-    from harvest_staffing.information.forecasts import fit_quantiles
+    from harvest_staffing_model.information.forecasts import fit_quantiles
 
     x = np.column_stack((np.ones(25), np.arange(25)))
     y = 2 + 3 * x[:, 1]
@@ -382,7 +382,7 @@ def test_fractional_tree_units(inputs, env):
 
 def test_runner_checkpoint_resume_and_provenance(inputs, tmp_path, monkeypatch):
     from dataclasses import asdict
-    from harvest_staffing import experiments
+    from harvest_staffing_model import experiments
     import json
 
     monkeypatch.setattr(experiments, "ROOT", tmp_path)
@@ -418,7 +418,7 @@ def test_runner_checkpoint_resume_and_provenance(inputs, tmp_path, monkeypatch):
 
 
 def test_initial_revisions_and_hidden_bootstrap_records(inputs):
-    from harvest_staffing.validation import check_path
+    from harvest_staffing_model.validation import check_path
 
     p = quantile_path(
         inputs,
@@ -446,8 +446,8 @@ def test_initial_revisions_and_hidden_bootstrap_records(inputs):
 
 
 def test_fixed_volume_shift_and_release_timing(inputs):
-    from harvest_staffing.information.paths import timing_shift
-    from harvest_staffing.validation import check_path
+    from harvest_staffing_model.information.paths import timing_shift
+    from harvest_staffing_model.validation import check_path
 
     # H=2..5; one ripe pulse in week 3 fits both one-week shifts.
     p = replace(inputs, final_week=5, harvest_start=2, harvest_end=5)

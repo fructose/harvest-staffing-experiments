@@ -15,6 +15,8 @@ All 1,024 policy-season runs passed the independent audit, covering 11,264 imple
 | Diagnostic figures | [Crop and backlog](figures/weekly-crop-harvest-and-backlog.png), [labor and orders](figures/weekly-labor-hours-and-orders.png), and [solver and contribution](figures/solver-and-contribution.png) |
 | Run dashboard | [Weights & Biases](https://forge.coreweave.com/wandb/sanchitadaskgp-university-of-washington/harvest-staffing-analysis/runs/lmgmrocs) |
 
+The archived source and fingerprints record the original execution, including its original package path. The commands below use the current package layout and compare the new outcomes against the archived run.
+
 ## Reproduce this experiment
 
 Follow [the repository setup](../../README.md) and run from the repository root. Use a fresh output directory for each independent recreation.
@@ -23,10 +25,10 @@ Follow [the repository setup](../../README.md) and run from the repository root.
 mkdir -p results/benchmark_reproduced
 python -m pytest -q --junitxml=results/benchmark_reproduced/validation.xml
 python study/recreate_benchmark.py \
-  --appendix experiments/benchmark-2026-11-30/inputs/Appendix_A_B_Review_Nov_25_Morning.tex \
+  --appendix experiments/policy-2-benchmark-forecast-updates/inputs/Appendix_A_B_Review_Nov_25_Morning.tex \
   --validation results/benchmark_reproduced/validation.xml \
   --output results/benchmark_reproduced \
-  --reference experiments/benchmark-2026-11-30/run --workers 5
+  --reference experiments/policy-2-benchmark-forecast-updates/run --workers 5
 python study/benchmark_diagnostics.py results/benchmark_reproduced --figures-only
 ```
 

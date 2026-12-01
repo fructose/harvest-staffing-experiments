@@ -18,7 +18,7 @@ import zipfile
 import gurobipy as gp
 import numpy as np
 
-from harvest_staffing.regimes import Regime, catalog
+from harvest_staffing_model.regimes import Regime, catalog
 from run_experiments import (
     BASE, CONFIG, HERE, SETTINGS, hash_file, source_hash, store_source_snapshot,
 )

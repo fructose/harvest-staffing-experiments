@@ -1,44 +1,120 @@
-# Harvest Staffing Experiments
+# Harvest Staffing under Ripening and Labor Uncertainty
 
-Code and experiment archive for *Harvest Staffing under Ripening and Labor Uncertainty*. The study compares advance hiring and harvest policies as ripening forecasts evolve and domestic labor availability changes.
+**Talk** (link pending) · **Slides** (link pending) · **Poster** (link pending)
 
-## Experiment catalog
+This repository contains the model, tests, and experiments for a study of advance hiring and weekly harvest decisions. We compare staffing policies as ripening forecasts change and domestic worker availability remains uncertain.
 
-| Experiment | Question | Where to start |
-| --- | --- | --- |
-| Synthetic Benchmark, November 30, 2026 | Do weekly ripening updates change advance orders or realized contribution at two levels of domestic labor uncertainty? | [Run record, frozen inputs, and figures](experiments/benchmark-2026-11-30) |
-| Other study designs | Fully Adaptive hiring, hiring lead time, forecast frequency, across-season performance, tail risk, and comparison on a common contract window | [Design](study/design.json), [study runner](study/run_experiments.py), and [analysis](study/analyze.py) |
-| Sensitivity and cutoff follow-up | How do attrition, productivity, and later cutoffs change the results? | [Sensitivity runner](study/run_sensitivity.py) and [cutoff runner](study/run_cutoff_factorial.py) |
+## Repository map
 
-## Setup and first run
+```mermaid
+flowchart LR
+    A["Study design and seeds<br/>study/design.json"] --> B["Experiment runner<br/>study/run_experiments.py"]
+    C["Staffing model and policies<br/>src/harvest_staffing/"] --> B
+    D["Model equations and checks<br/>docs/ and tests/"] --> C
+    E["Input formats and data access<br/>data/"] --> A
+    B --> F["Local run outputs<br/>results/"]
+    F --> G["Analysis and plotting<br/>study/"]
+    G --> H["Archived runs, tables, and figures<br/>experiments/"]
+```
 
-Use Python 3.12 and a working Gurobi 13 license.
+**Start with the [archived synthetic Benchmark](experiments/benchmark-2026-11-30).** Its run record links the frozen inputs, 1,024 season outcomes, weekly traces, figures, and Weights & Biases dashboard. To inspect the model, use the [equation-to-code map](docs/equation_to_code.csv) alongside the [reviewed appendix](docs/Appendix_A_B_Review.tex).
+
+## Citation
+
+Use this working-paper entry once the author list and publication details are confirmed.
+
+```bibtex
+@unpublished{harvest_staffing,
+  author = {AUTHOR LIST},
+  title  = {Harvest Staffing under Ripening and Labor Uncertainty},
+  year   = {YEAR},
+  note   = {Working paper}
+}
+```
+
+## Setup
+
+Use Python 3.12 and a working Gurobi 13 license. Run the remaining commands from the repository root with the virtual environment active.
 
 ```sh
+git clone https://github.com/fructose/harvest-staffing-experiments.git
+cd harvest-staffing-experiments
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install gurobipy==13.0.3 numpy==1.26.4 scipy==1.13.1 pandas==2.2.2 matplotlib==3.9.2 pytest==7.4.4 wandb==0.31.2
 export PYTHONPATH="$PWD/src"
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 WANDB_MODE=disabled
-python -m pytest -q
-python study/run_experiments.py --groups benchmark_factorial --smoke --workers 1 --output results/smoke
 ```
 
-The [Benchmark run record](experiments/benchmark-2026-11-30) contains the full reproduction command, report, and archived results.
+## Evaluation
 
-## Repository layout
+| Experiment | Question | Where to start |
+| --- | --- | --- |
+| Synthetic Benchmark | Do weekly updates change advance orders or seasonal contribution at two levels of domestic labor uncertainty? | [Archived run and exact reproduction command](experiments/benchmark-2026-11-30#reproduce-this-experiment) |
+| Other study designs | What changes under flexible contracts, shorter lead times, fewer forecast updates, or extreme weather? How do the policies compare on a common contract window? | [Design and sample sizes](study/design.json) · [Runner](study/run_experiments.py) |
+| Sensitivity and cutoff follow-up | How do attrition, productivity, and later hiring cutoffs affect the results? | [Sensitivity runner](study/run_sensitivity.py) · [Cutoff runner](study/run_cutoff_factorial.py) |
 
-| Directory | Contents |
-| --- | --- |
-| [src/harvest_staffing](src/harvest_staffing) | Harvest simulator, Gurobi model, three policies, and independent checks |
-| [study](study) | Experiment design and seeds, runners, analysis, and plotting code |
-| [experiments](experiments) | Archived experiment inputs, results, figures, and run records |
-| [tests](tests) | Solver and simulator validation cases |
-| [docs](docs) | [Reviewed model](docs/Appendix_A_B_Review.tex), [equation-to-code map](docs/equation_to_code.csv), and [data interfaces](docs/data_interfaces.md) |
-| [data](data) | Input access and placement notes |
+Run the Benchmark comparison on the full synthetic sample with the command below. See the archived run for the workflow that freezes inputs and compares the new output to the saved results.
 
-Record each archived experiment in the catalog with its question, configuration, seed, code fingerprint, validation status, and outputs. The generated `results/` directory is for local runs. The [model-to-code assumptions](study/ASSUMPTIONS.md) document the shared implementation choices.
+```sh
+python study/run_experiments.py --groups benchmark_factorial --workers 5 \
+  --output results/benchmark
+```
 
-## Data access
+## Training
 
-The archive starts with synthetic inputs and results. The grower agreements govern access to empirical files and outputs. Store those in the approved research workspace and use the [data instructions](data/README.md) for authorized runs.
+Policy 2 solves a deterministic optimization problem each week using current observations and the latest eligible forecast. The synthetic experiments draw from the generator in [`study/season_design.py`](study/season_design.py) using the parameters and seeds in [`study/design.json`](study/design.json).
+
+For a forecast model fitted to authorized training data, [`fit_quantiles`](src/harvest_staffing/information/forecasts.py#L59) is the Python entry point. The [data interface](docs/data_interfaces.md#quantile-coefficients) specifies the training arrays and the format for saving coefficients.
+
+## Testing
+
+```sh
+python -m pytest -q
+python study/run_experiments.py --groups benchmark_factorial --smoke --workers 1 \
+  --output results/smoke
+```
+
+The [test inventory](tests/README.md) explains the expected answers and edge cases. The smoke run uses four season IDs and checks all four treatment combinations for each ID.
+
+## Plots and Visualization
+
+Regenerate the Benchmark diagnostics from the archived weekly traces. Copy the archive to `results/` so the plotting script writes its output there.
+
+```sh
+mkdir -p results/benchmark-plot-review
+cp -R experiments/benchmark-2026-11-30/. results/benchmark-plot-review/
+python study/benchmark_diagnostics.py results/benchmark-plot-review --figures-only
+```
+
+The script writes three PNGs under `results/benchmark-plot-review/diagnostics/`. View the archived [crop and backlog](experiments/benchmark-2026-11-30/figures/weekly-crop-harvest-and-backlog.png), [labor and orders](experiments/benchmark-2026-11-30/figures/weekly-labor-hours-and-orders.png), and [solver and contribution](experiments/benchmark-2026-11-30/figures/solver-and-contribution.png) plots on GitHub, or explore the logged run in [Weights & Biases](https://forge.coreweave.com/wandb/sanchitadaskgp-university-of-washington/harvest-staffing-analysis/runs/lmgmrocs). For the full study, [`study/analyze.py`](study/analyze.py) combines results across the experiment groups and builds the manuscript exhibits.
+
+## FAQ
+
+**Where are grower records and calibration files?**
+
+Grower agreements govern access. The [data access notes](data/README.md) explain how authorized researchers supply inputs from the approved research workspace.
+
+**Where do I find the seed and exact inputs for a run?**
+
+Open the run record under [`experiments/`](experiments). For the Benchmark, the [input table](experiments/benchmark-2026-11-30/inputs/input_table.csv) gives the effective settings and the [freeze manifest](experiments/benchmark-2026-11-30/inputs/freeze_manifest.json) fingerprints the inputs and code.
+
+**Where do new outputs go?**
+
+Scripts write local outputs under `results/` by default or to the path you pass. For a run you want to archive, follow the example in [`experiments/benchmark-2026-11-30/`](experiments/benchmark-2026-11-30).
+
+## Acknowledgements
+
+*Project acknowledgements and funding details to be added.*
+
+## Contributions
+
+Use an issue for a question or proposed change and a pull request for code or documentation. For a new experiment, include the question, configuration, seed, code fingerprint, validation status, and a link to the results. Record any changes to model assumptions in the [assumption register](study/ASSUMPTIONS.md).
+
+## License
+
+*License selection pending.* Contact the maintainers about reuse or redistribution.
+
+## Contact
+
+*Maintainer name and contact email to be added.* Repository members can use [GitHub Issues](https://github.com/fructose/harvest-staffing-experiments/issues) for questions about the code or experiments.

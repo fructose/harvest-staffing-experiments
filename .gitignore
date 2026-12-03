@@ -16,4 +16,7 @@ gurobi.lic
 /results/
 /data/*
 !/data/README.md
+!/data/Dec_2/
+/data/Dec_2/*
+!/data/Dec_2/prepare_paths.py
 **/calibration_from_workbook.json

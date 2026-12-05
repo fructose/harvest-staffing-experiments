@@ -16,6 +16,8 @@ flowchart LR
 
 **Start with the [archived synthetic Benchmark](experiments).** Its run record links the frozen inputs, 1,024 season outcomes, weekly traces, figures, and Weights & Biases dashboard. To inspect the model, use the [equation-to-code map](docs/equation_to_code.csv) alongside the [reviewed appendix](docs/Appendix_A_B_Review.tex).
 
+New experiment runs fingerprint and archive the [current appendix](docs/Appendix.tex).
+
 ## Folder hierarchy
 
 The tree shows the main tracked files and where to find the Benchmark inputs, traces, and figures.
@@ -25,6 +27,7 @@ harvest-staffing-experiments/
 ├── data/          Data access instructions
 │   └── README.md
 ├── docs/          Model equations and data formats
+│   ├── Appendix.tex
 │   ├── Appendix_A_B_Review.tex
 │   ├── data_interfaces.md
 │   └── equation_to_code.csv

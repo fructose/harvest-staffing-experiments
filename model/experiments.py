@@ -292,16 +292,12 @@ def run(
     count = n_paths or config["n_paths"]
     split = split or config["split"]
     config.update(n_paths=count, split=split, code_sha256=code_hash())
-    model_file = ROOT / "docs/Appendix_A_B_Review.tex"
-    config["model_sha256"] = (
-        hashlib.sha256(model_file.read_bytes()).hexdigest()
-        if model_file.exists()
-        else None
-    )
-    if config["model_sha256"] is None:
-        raise ValueError(
-            "Reviewed source snapshot is required in docs/Appendix_A_B_Review.tex"
-        )
+    model_file = ROOT / "docs/Appendix.tex"
+    try:
+        model_source = model_file.read_bytes()
+    except FileNotFoundError as exc:
+        raise ValueError("Current model source is required in docs/Appendix.tex") from exc
+    config["model_sha256"] = hashlib.sha256(model_source).hexdigest()
     paths, bank = make_paths(config, count, split)
     config["path_bank_sha256"] = digest([(p.path_id, p.content_hash) for p in paths])
     run_id = config["experiment_id"] + "-" + digest(config)[:16]
@@ -312,7 +308,7 @@ def run(
     ) != config:
         raise ValueError("Resume configuration mismatch")
     write_json(directory / "config.json", config)
-    shutil.copy2(model_file, directory / "model_snapshot.tex")
+    (directory / "model_snapshot.tex").write_bytes(model_source)
     with zipfile.ZipFile(
         directory / "source_snapshot.zip", "w", zipfile.ZIP_DEFLATED
     ) as archive:

@@ -381,13 +381,16 @@ def test_fractional_tree_units(inputs, env):
 
 
 def test_runner_checkpoint_resume_and_provenance(inputs, tmp_path, monkeypatch):
-    from dataclasses import asdict
-    from model import experiments
     import json
+    from dataclasses import asdict
+    from hashlib import sha256
+    from model import experiments
 
     monkeypatch.setattr(experiments, "ROOT", tmp_path)
     (tmp_path / "docs").mkdir()
-    (tmp_path / "docs/Appendix_A_B_Review.tex").write_text("test source snapshot")
+    source = b"current appendix snapshot\n"
+    (tmp_path / "docs/Appendix.tex").write_bytes(source)
+    (tmp_path / "docs/Appendix_A_B_Review.tex").write_bytes(b"earlier reviewed snapshot\n")
     config = {
         "experiment_id": "test",
         "stage": "validation",
@@ -409,6 +412,9 @@ def test_runner_checkpoint_resume_and_provenance(inputs, tmp_path, monkeypatch):
     filename = tmp_path / "config.json"
     filename.write_text(json.dumps(config))
     first = experiments.run(filename, tracking="disabled")
+    saved_config = json.loads((first / "config.json").read_text())
+    assert saved_config["model_sha256"] == sha256(source).hexdigest()
+    assert (first / "model_snapshot.tex").read_bytes() == source
     original = [f.read_bytes() for f in sorted((first / "paths").glob("*.gz"))]
     second = experiments.run(filename, tracking="disabled")
     assert first == second

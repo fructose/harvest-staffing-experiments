@@ -1601,10 +1601,76 @@ At harvest close, deduct the charge on the closing backlog from weekly contribut
 
 Realized seasonal profit sums the terminal-adjusted contributions. Section~\ref{app:policy_evaluation} defines expected profit across seasons.
 
-\subsection{Extension to multiple blocks and passes}
+\subsection[Extension to Multiple Blocks and Passes]{\textcolor{blue}{Extension to Multiple Blocks and Passes}}
 \label{app:multiple_blocks_passes}
+\begingroup\color{blue}
 
-\nextpass{Track ripening and backlog by block, and specify when each block is eligible for another pass.}
+\paragraph{Block--pass units and information.}
+Let $i=(b,p)$ identify a block $b$ and a prespecified pass $p$. A pass represents a distinct cohort of fruit allocated to that pass before the season. Assign each unit of fruit to one cohort. Fruit still ripe after an earlier pick can remain available through that cohort's backlog while its window remains open. Within a block the pass opening weeks are ordered, and windows may overlap when the operating plan allows it. On initialization, store $i$, crop unit, opening week $a_i$, closing week $d_i$, and productivity by worker pool. Define $e_{it}=\Ind\{a_i\le t\le d_i\}$, with $a_i,d_i\in\hscT_\hsH$ and $a_i\le d_i$. In the review design pass windows and cohort assignments are fixed inputs. The policy chooses whether and how much to pick within each window.
+
+At the start of week $t$ reveal $F_{it}$, the quantity newly ripe for each cohort, and the as-issued forecasts $\widehat F_{i,t,u}$ for future weeks $u>t$. Include the two preseason releases and opening backlog $B_{i,0}=0$. Retain the common labor observations, active contracts, hiring cutoffs, and spending allowance from Section~\ref{sec:information}. New ripening and forecasts must be zero at targets outside the cohort's window. At decision time the realized future ripening and future releases remain private to the simulator. Historical picked volume can define a separately labeled workload scenario under Section~\ref{app:multipass_calibration}.
+
+\paragraph{Crop accounting.}
+Let $x^F_{it}$ and $x^L_{it}$ denote fresh and late picks. They may draw only from newly ripe fruit and opening backlog, respectively, while the cohort's window is open.
+\begin{align}
+0&\le x^F_{it}\le e_{it}F_{it}, &
+0&\le x^L_{it}\le e_{it}B_{i,t-1}.
+\label{eq:mp_pick_bounds}
+\end{align}
+Let $R_{it}$ be the ripe stock left after picking, $B_{it}$ the stock eligible to carry forward, and $D_{it}$ the stock retired during week $t$. The three quantities close the crop balance.
+\begin{align}
+R_{it}&=B_{i,t-1}+F_{it}-x^F_{it}-x^L_{it},&
+B_{it}&=\eta\Ind\{t<d_i\}R_{it},&
+D_{it}&=R_{it}-B_{it}.
+\label{eq:mp_balance}
+\end{align}
+Use $\eta=1$ to carry ripe fruit through the open window and $\eta=0$ as the negligible-carryover scenario. A cohort's remaining eligible stock retires at its closing week. In the negligible-carryover scenario any unpicked ripe crop retires at each weekly close. Retired crop never reenters a later cohort. Keep cumulative retired volume separately from eligible backlog for reporting. Apply any incremental loss charge once, at retirement.
+
+\paragraph{Shared labor and crew allocation.}
+Keep the worker-pool scheduling, paid-hour, and farm-wide domestic-priority constraints in Sections~\ref{sec:operations} and~\ref{sec:contracts}. For labor type $w\in\{d,f\}$, use $z^w_{it}$ for productive hours assigned to cohort $i$ and $Z^w_t$ for the productive hours in the existing farm-wide action. The allocated hours sum to the farm-wide hours. Productive hours are zero for closed cohorts.
+\begin{equation}
+z^w_{it}\ge0,\qquad \sum_i z^w_{it}=Z^w_t,\qquad z^w_{it}=0\quad\text{if }e_{it}=0 .
+\label{eq:mp_hours}
+\end{equation}
+Each cohort's fresh and late picks together equal production from its allocated productive hours, with fixed productivity $\gamma_i^w>0$ in crop units per hour.
+\begin{equation}
+x^F_{it}+x^L_{it}=\sum_w\gamma_i^w z^w_{it}.
+\label{eq:mp_capacity}
+\end{equation}
+The divisible case allows continuous $z^w_{it}$. The whole-crew case uses $n^w_{it}\in\mathbb Z_+$ crews of $m_w$ workers each. In this weekly approximation each assigned crew works on one block--pass unit in the week. Use documented crew sizes when available. The synthetic comparison uses $m_d=m_f=5$, a design value. Write $o^w_{it}$ for the cohort's paid overtime hours and $O^w_t$ for farm-wide paid overtime. Crews draw from the common scheduled headcount $S_t^w$.
+\begin{equation}
+\sum_i m_w n^w_{it}\le S_t^w,\qquad n^w_{it}=0\quad\text{if }e_{it}=0.
+\label{eq:mp_crew_count}
+\end{equation}
+Assigned overtime fits both the pool's paid overtime and each group's crew limit. Productive hours on a cohort fit the assigned crews' regular capacity plus their paid overtime.
+\begin{align}
+\sum_i o^w_{it}&\le O_t^w,&
+0\le o^w_{it}&\le\ell^o m_w n^w_{it},&
+z^w_{it}&\le\ell^r m_w n^w_{it}+o^w_{it}.
+\label{eq:mp_crew_hours}
+\end{align}
+Hours paid without harvest remain in the farm-wide ledger. A worker remainder smaller than one crew gives no productive crew capacity. Recheck domestic priority using total productive hours and paid regular hours under either allocation mode. Crew assignments affect current work and create no future hiring commitment.
+
+\paragraph{Revenue and costs.}
+Use the ledger in Section~\ref{sec:accounts}. For the hourly-pay case, multiply each pool's paid regular and overtime hours by its documented wage and overtime multiplier. The equal-wage special case uses \eqref{eq:outlay}. Charge fixed batch and per-worker hiring costs at the usual order cutoffs. Pay each weekly support charge on active contracted workers and exclude from the guarantee allowance any payment already counted in payroll. For a contractor-only case, set the guest candidate catalog and inherited orders empty. When using an all-in cost per unit picked for the contractor, the per-unit charge replaces payroll for the covered picking work while the hour and crew capacity constraints still apply. Separate documented costs may apply to uncovered work. Treat contractor charges as current outlay when a cap is active.
+Let $O_t^{\mathrm{MP}}$ be total outlay under the selected cost mode. Weekly contribution combines fresh and late revenue from each cohort and deducts current outlay and the retired-stock charge.
+\begin{equation}
+C_t^{\mathrm{MP}}=\sum_i\left(p_i^F x^F_{it}+p_i^L x^L_{it}-p_i^D D_{it}\right)-O_t^{\mathrm{MP}}.
+\label{eq:mp_contribution}
+\end{equation}
+Use $0\le p_i^L\le p_i^F$ and $p_i^D\ge0$. Sum $C_t^{\mathrm{MP}}$ over the planning calendar. For the review benchmark set $p_i^D=0$ unless a distinct incremental disposal cost is documented. Lost sales enter through the lower harvested quantity. With one cohort on the original harvest window, divisible hours, $\eta=1$, and original costs and productivity, decisions, harvest and profit must agree with Sections~\ref{sec:operations} and~\ref{sec:accounts}. Compare stock before retirement in the final harvest week with the baseline terminal backlog.
+
+\paragraph{Implementation and acceptance.}
+Store stable block and pass identifiers, windows, unit conversions, cohort masses, and productivity in the configuration. Store realized crop by cohort and week and forecasts by cohort, issue week, and target week in each path. Record the source and observation status for each series. The common simulator reveals the current release, checks the proposed farm-wide and cohort-level action, applies \eqref{eq:mp_balance}, and records quantities, scheduled crews, cost components, and retirement before advancing. Freeze the path and its eligibility masks across policies. In the fixed preseason policy the initial solve locks hiring only. In rolling horizon and the robust policy, use the existing hiring timing and implement only the returned current action. For planned ripening compression, restrict the latest point forecast to open future weeks $u>t$. If two or more remain and the forecast mass is positive, choose the earliest maximum as the peak. Transfer the scenario's compression fraction of each other future week's forecast to that peak. Otherwise leave the forecast unchanged. Preserve cohort mass and keep current observations fixed across robust scenarios. On a small fixture, check a single shared current action and scenario-specific future operations with the original hiring commitments.
+
+Before running the study, require the following known-answer tests.
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item One cohort reproduces baseline decisions and cost accounting. Two cohorts share capacity without using any worker-hour twice.
+\item A cohort with 10 ripe units and 6 picks leaves 4 eligible units with carryover. A later week with 3 newly ripe units and 5 picks leaves 2. With negligible carryover the first 4 retire, so the later 5-pick action is infeasible. Test zero picks between passes, capacity below a whole crew, and rejection of picks outside the open window.
+\item Closing a cohort retires its remaining fruit exactly once. Changes to future realizations or releases leave earlier actions unchanged when policy inputs and solver settings are identical. Compare synthetic balances exactly for integer fixtures and within the declared action tolerance for continuous quantities.
+\end{itemize}
+\par\endgroup
 
 \ribbonsection[Policy Construction and Simulation]{Policy Construction and Simulation\hfill\notationbacklink{tab:notation:policies}}
 \label{app:contents_heading_8}
@@ -2893,6 +2959,62 @@ When a dated domestic forecast is unavailable, multiply current availability by 
 \qquad \hst \in\hscT ,\ \hst '\in\hscT _\hsH ,\ \hst '>\hst .
 \label{eq:domestic_general_forecast}
 \end{equation}
+
+\subsection[Calibration and Validation of Multi-Pass Inputs]{\textcolor{blue}{Calibration and Validation of Multi-Pass Inputs}}
+\label{app:multipass_calibration}
+\begingroup\color{blue}
+
+\paragraph{Measured inputs and comparisons.}
+For each grower-season, maintain a private ledger with input key, source version, units, calendar, available coverage, and split. Keep all blocks and passes from a grower-season together. Reserve whole seasons before fitting and tuning. For each observable outcome, export grower-season, harvest weeks, included block--pass or crew scope, unit, observed total, modeled total, and modeled-minus-observed error. Report harvested quantity, comparable payroll or covered harvest costs, crop receipts, and harvest margin where their actual counterparts exist. Harvest margin equals receipts less the same covered costs on both sides. When receipts and costs both enter the fit, report their difference as a derived check. Missing quantities or charges remain missing in the actual column.
+
+Compute historical realized productivity from picked quantity divided by observed picking hours at the same scope. If only worked hours exist, record the ratio as output per worked hour and use it only with the matching hours definition. Record wages with known rates by labor type when available. Measure certified later-pass share as pounds labeled pass 2 or later divided by total certified pounds on the same certificate window. Multi-date visits alone measure return timing. Aggregate pick histories can test the observable harvest profile and labor use. The stock tests in Section~\ref{app:multiple_blocks_passes} identify the accounting behavior on known inputs.
+
+\paragraph{Calibration targets and validation.}
+Use matched observations only. If a direct quantity is measured, compute it before fitting. For an estimable parameter $\theta$ with physical or economic bounds and a positive documented reference $b_\theta$, use candidate values $b_\theta(0.90,0.95,1,1.05,1.10)$ within the admissible domain. Use a documented absolute grid if a parameter's reference is zero and positive values are of interest. Compare modeled and observed outcomes over the identical weeks, cohorts and cost categories. For a series $y$, record weekly absolute errors and the ratio of their sum to $\sum_t |y_t|$ when the denominator is positive. For totals, report the signed error in native units and the absolute error. Use an absolute score for a zero-denominator quantity. With multiple independent targets, select the candidate minimizing the mean of their prespecified scaled errors. Omit unavailable targets and freeze the score before fitting. Report ties, weak identification and boundary solutions. Resolve a tie using proximity to the reference, then the smaller candidate, while retaining all near ties in the output.
+
+Freeze the chosen inputs and score an unused grower-season. Initially require agreement within 10\% for total harvested volume, within one ISO week for the peak, and within 5 percentage points for certified later-pass share when available. For a matched observed cost total, report the error in dollars and use a provisional tolerance of the greater of \$100 and 10\% of the comparable observed total. Reconciliation of imported records still requires agreement within source rounding. Record the weekly volume-share fit and its denominator. Previously explored seasons support retrospective checks. The held-out comparisons require the source coverage checks in Section~\ref{app:forecast_validation}.
+
+\paragraph{Crop-specific scopes.}
+For the apple case, maintain measured workforce type, hours and wage rates where published for the approved record, and reconcile recorded minimum-wage adjustments using the same wage and piece-pay inputs. If regular and overtime pay are available, reconcile the components separately with observed payroll. Use a pooled payroll total only at its recorded scope. For cherries, reconcile pounds, recorded labor hours, and each covered wage or adjustment line at their recorded crop and time grain. Assess weekly harvest timing on a separate eligible season when available. For blueberries, use dated field--variety picks and matched contractor labor hours. Assess the certified later-pass share on its own window, and reconcile piece pay when the rate and its corresponding pounds align. Use the contractor-only ledger for a case without an H-2A program. The registered private sources determine which specific comparisons are eligible.
+
+\paragraph{Optional workload profile fit.}
+If a compact conditional workload profile is needed, fix each cohort's total scenario mass $M_i$ and peak week $v_i$ from the calibration or declared scenario inputs. Within its open window set raw weekly weight $w_{it}=\beta^{|t-v_i|}$, normalize across that window and assign $F_{it}=M_i w_{it}/\sum_{u=a_i}^{d_i}w_{iu}$. With $\beta_0=0.75$, test $0.6750$, $0.7125$, $0.7500$, $0.7875$, and $0.8250$. Score the weekly harvested-output profile against the calibration records where a conditional workload approximation is intended. For empirical structural calibration supply independently observed newly ripe crop. Preserve each cohort's independently allocated mass and dated release support. Use the optional profile only in the specified conditional or synthetic input bank. Keep the crew and carryover cases in Section~\ref{app:multiple_blocks_passes} as structural scenarios while their field-level parameters lack independent observations.
+
+\paragraph{Reference economics and sensitivity.}
+Table~\ref{tab:multipass_econ_grid} gives the starting scenario values. Use USD per 100 lb for the listed price and per-output cost benchmarks. Convert to the path's crop unit by multiplying by the pounds per crop unit divided by 100, or retain a native pounds path. Do not convert an apple bin without a documented basis. Net receipts and delay effects require grower evidence. Use fresh and processing prices below as separate market values for the review scenario. The processing value is a late-harvest proxy. Run the quality-neutral case with the same value for fresh and late. Set separate crop-loss charges to zero unless documented. Archive the unrounded effective parameters.
+
+The fixed and per-worker H-2A centers are the prior engineering settings. UC Davis's 2024 H-2A cost summary provides an external scale check for administration and one-time worker costs. The prior weekly support setting of \$275 is split into \$250 housing and \$25 local travel for this scenario. Set aside an additional \$30 per contracted worker-week as an expected guarantee allowance, using 1.5 hours at an illustrative \$20 per hour. Also include a zero-allowance case. The allowance and the split are scenario assumptions. Replace them when same-scope invoices and guarantee payments are available. Each dollar enters one cost category. The per-worker charge covers one-time recruitment or arrival items and long-distance travel. Weekly local transport covers only transport during the contract. Report all nonpayroll terms separately.
+
+\begin{table}[H]
+\centering\small\color{blue}
+\caption{\textcolor{blue}{Economic Reference Grid for the Multi-Pass Review}}
+\label{tab:multipass_econ_grid}
+\begin{tabular}{@{}p{.39\linewidth}rrrrr@{}}
+\toprule
+Input and unit & 90\% & 95\% & 100\% & 105\% & 110\% \\
+\midrule
+Batch fee, USD/batch & 3150 & 3325 & 3500 & 3675 & 3850 \\
+Arrival and travel, USD/worker & 1710 & 1805 & 1900 & 1995 & 2090 \\
+Housing, USD/worker-week & 225 & 237.50 & 250 & 262.50 & 275 \\
+Local transport, USD/worker-week & 22.50 & 23.75 & 25 & 26.25 & 27.50 \\
+Guarantee allowance, USD/worker-week & 27 & 28.50 & 30 & 31.50 & 33 \\
+Apple fresh, USD/100 lb & 29.700 & 31.350 & 33.000 & 34.650 & 36.300 \\
+Apple processing, USD/100 lb & 4.725 & 4.9875 & 5.250 & 5.5125 & 5.775 \\
+Cherry fresh, USD/100 lb & 112.050 & 118.275 & 124.500 & 130.725 & 136.950 \\
+Cherry processing, USD/100 lb & 32.175 & 33.9625 & 35.750 & 37.5375 & 39.325 \\
+Blueberry fresh, USD/100 lb & 158.400 & 167.200 & 176.000 & 184.800 & 193.600 \\
+Blueberry processing, USD/100 lb & 44.100 & 46.550 & 49.000 & 51.450 & 53.900 \\
+Blueberry hand harvest, USD/100 lb & 54 & 57 & 60 & 63 & 66 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Crop price centers use the 2024 fresh and processed price rows for Washington apples and sweet cherries and Oregon cultivated blueberries in \href{https://www.nass.usda.gov/Publications/Todays_Reports/reports/ncit0525.pdf}{USDA NASS, \emph{Noncitrus Fruits and Nuts 2024 Summary}, pp.~15, 24, and 28}. Prices per short ton are divided by 20 for a 100-lb unit. The blueberry hand-harvest reference is \href{https://extension.oregonstate.edu/impact/innovative-harvest-system-reduces-labor-costs-boosts-competitiveness-oregons-blueberry}{Oregon State University Extension's January 2025 hand-harvest benchmark}. Use it as an all-in charge for the contractor harvest scenario and omit a duplicate wage or piece-pay charge for the same work. The H-2A external scale check is \href{https://migration.ucdavis.edu/rmn/blog/post/?id=2905}{UC Davis Rural Migration News, \emph{2024 AEWR}}. Keep the underlying private grower comparisons in the restricted validation ledger.
+
+\paragraph{Comparison outputs.}
+Vary one cost or price at a time over the table, then report joint low and joint high cases separately. Evaluate both hiring regimes and the three policies on identical season paths and the same cutoff information. Cross carryover and whole-crew choices as stated in Section~\ref{app:multiple_blocks_passes}. For each condition, report total modeled H-2A outlay where applicable, modeled contractor cost where applicable, and paired difference in harvest margin. Compare an externally centered cost with observed dollars only when invoice, coverage and unit match. For fixed schedules with one net crop price, the break-even price equals paired incremental cost divided by paired incremental marketable quantity when the quantity difference is nonzero. Compare costs directly if quantities are equal. If the price changes the policy decisions, re-solve on the same grid and flag adjacent prices between which the sign of the paired margin difference changes. For different crop values by grade, compute the revenue difference grade by grade. Record attempted and completed paths using Section~\ref{app:policy_evaluation}.
+
+\par\endgroup
 
 \section{Implementation Tests and Validation}
 \label{app:implementation_validation}

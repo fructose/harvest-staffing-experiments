@@ -1,0 +1,2844 @@
+% Simplified from the Overleaf Appendix.tex snapshot in commit bd1e0a8.
+% Compile in the manuscript project with informs3.cls, notations.tex, and references.bib.
+
+\documentclass[msom,blindrev]{informs3}
+\usepackage{fix-cm}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{bm}
+\usepackage{xcolor}
+\usepackage{booktabs,array,tabularx,longtable}
+\usepackage{graphicx}
+\usepackage{colortbl}
+\makeatletter
+\Gin@draftfalse
+\makeatother
+\usepackage{float}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing}
+\usepackage{natbib}
+\setcitestyle{numbers,square,comma}
+\usepackage[colorlinks=true,citecolor=blue,linkcolor=blue,urlcolor=blue]{hyperref}
+\usepackage[capitalize,nameinlink]{cleveref}
+\graphicspath{{figures/}}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\raggedbottom
+\makeatletter
+\long\def\@makefigurecaption#1#2{\EGT\FigureCaptionFontStyle
+  \par\smallskip\noindent\hbox to\hsize{\hfil
+  {\FigureNameFontStyle #1\kern16pt}\ignorespaces #2\hfil}\par}
+\def\theARTICLETOP{}
+\ARTICLERULE{}
+\def\setoddRH{\hfil}
+\def\setevenRH{\hfil}
+\RRHFirstLine{}
+\RRHSecondLine{}
+\LRHFirstLine{}
+\LRHSecondLine{}
+\makeatother
+
+\newtheorem{assumption}{Assumption}
+\newtheorem{proposition}{Proposition}
+\crefname{assumption}{Assumption}{Assumptions}
+\Crefname{assumption}{Assumption}{Assumptions}
+\crefname{proposition}{Proposition}{Propositions}
+\Crefname{proposition}{Proposition}{Propositions}
+\newcommand{\Regime}[1]{\emph{#1}}
+\newcommand{\Derived}[1]{\textcolor{blue}{#1}}
+\providecommand{\newblock}{}
+\definecolor{appendixPendingRed}{RGB}{176,0,32}
+\newcommand{\pendingtext}[1]{%
+  \begingroup
+  \hypersetup{linkcolor=appendixPendingRed,citecolor=appendixPendingRed,urlcolor=appendixPendingRed}%
+  \textcolor{appendixPendingRed}{\textit{#1}}%
+  \endgroup
+}
+\newcommand{\nextpass}[1]{\par\smallskip\noindent\pendingtext{To complete. #1}\par\smallskip}
+
+\TITLE{Harvest Staffing: Simple Model}
+\RUNTITLE{Harvest Staffing: Simple Model}
+\RUNAUTHOR{Author}
+\ARTICLEAUTHORS{\AUTHOR{}\AFF{}}
+\ABSTRACT{}
+\makeatletter
+\def\theKEYWORDS{}
+\makeatother
+
+
+
+
+
+\InputIfFileExists{notations.tex}{}{\input{../notations.tex}}
+\begin{document}
+
+\OneAndAHalfSpacedXI \setcounter{tocdepth}{3} \hypersetup{linktoc=all} \tableofcontents \clearpage \listoffigures \medskip \listoftables \clearpage
+\phantomsection
+\addcontentsline{toc}{section}{Implementing the model and generating results}
+\section*{Implementing the model and generating results}
+
+This document specifies the single-block, single-pass harvest staffing model, its rolling-horizon policy, and the weekly simulator. The main comparison applies the same policy under the \textit{Benchmark} and \textit{Adaptive} hiring regimes.
+
+Table~\ref{tab:reproduction_workflow} links the specification and \href{https://github.com/fructose/harvest-staffing-experiments}{experiment repository} to the run workflow. Section~\ref{app:hiring_flexibility_scenarios} introduces the intermediate hiring regimes.
+
+\begin{table}[H]
+\caption{Workflow for implementing the model and generating the paper's exhibits}
+\label{tab:reproduction_workflow}
+\centering
+\small
+\linespread{1}\selectfont
+\setlength{\tabcolsep}{5pt}
+\setlength{\parskip}{0pt}
+\renewcommand{\arraystretch}{1.25}
+\newcommand{\workflowitem}[1]{\noindent\hangindent=1em\hangafter=1\makebox[1em][l]{\textbullet}#1\par}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.18\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{.44\linewidth}@{}}
+\toprule
+\textbf{Step} & \textbf{What we do} & \textbf{Where to go}\enspace\hfill\mbox{\footnotesize(GitHub Repo/ Appendix Section)} \\
+\midrule
+1. Set up the environment &
+\workflowitem{Install dependencies and configure Gurobi}
+ &
+\nolinkurl{README.md}, \nolinkurl{model/}\par
+Appendices~\ref{app:model} and~\ref{app:planning} \\
+\addlinespace[.65em]
+2. Prepare the inputs &
+\workflowitem{Supply model parameters, the opening state, and the weekly observations and forecast releases}
+\workflowitem{Record the input version and any seeds used to construct test seasons} &
+Section~\ref{sec:forecasts}, \nolinkurl{data/}, \nolinkurl{study/design.json} \\
+\addlinespace[.65em]
+3. Validate the implementation &
+\workflowitem{Run diagnostic cases}
+\workflowitem{Check logged expected and observed values and the first mismatch in the linked repo} &
+\workflowitem{Check Weights \& Biases }
+\nolinkurl{tests/}, Section~\ref{app:code_diagnostics}\par
+Validation log and Weights \& Biases tracker \\
+\addlinespace[.65em]
+4. Freeze and run the experiments &
+\workflowitem{Freeze inputs, seeds, and code version}
+\workflowitem{Run rolling horizon on matched seasons under \textit{Benchmark} and \textit{Adaptive}}
+\workflowitem{Run stress scenarios and sensitivity analyses}
+\workflowitem{Save weekly traces and season outcomes} &
+\nolinkurl{study/recreate_benchmark.py} (\textit{Benchmark})\par
+\nolinkurl{study/run_experiments.py}\par
+\href{https://github.com/fructose/harvest-staffing-experiments/blob/main/study/run_sensitivity.py}{\nolinkurl{study/run_sensitivity.py}}\par
+Appendix~\ref{app:experimental_design} (matched comparisons)\par
+Appendix~\ref{app:sensitivity_scenarios} (scenarios) \\
+\addlinespace[.65em]
+5. Audit experiment runs &
+\workflowitem{Check run status, matched-season coverage, and unusual outcomes}
+\workflowitem{Reconcile harvest, backlog, labor, costs, and profit before estimating paired effects} &
+\href{https://wandb.ai/site}{Weights \& Biases}\par
+\nolinkurl{model/validation.py}, saved run records\par
+Section~\ref{app:policy_evaluation} \\
+\addlinespace[.65em]
+6. Generate and archive the exhibits &
+\workflowitem{Generate the paper's model-based figures and tables}
+\workflowitem{Archive exhibits with run manifests} &
+\nolinkurl{study/benchmark_diagnostics.py},\par
+\nolinkurl{study/analyze.py}, \nolinkurl{experiments/} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{APPENDICES}
+
+\renewcommand{\theHsection}{appendix.\Alph{section}}
+\renewcommand{\theHsubsection}{\theHsection.\arabic{subsection}}
+\renewcommand{\theHsubsubsection}{\theHsubsection.\arabic{subsubsection}}
+\renewcommand{\theHequation}{\theHsection.\arabic{equation}}
+\makeatletter
+\renewcommand{\subsection}{\@startsection{subsection}{2}{0pt}%
+  {-4pt plus -4pt minus -1pt}{2pt}{\AppendixFontSize\bf\RAGG}}
+\renewcommand{\subsubsection}{\@startsection{subsubsection}{3}{0pt}%
+  {3pt plus 3pt minus 1pt}{2.5pt}{\AppendixFontSize\bf}}
+\renewcommand{\paragraph}{\@startsection{paragraph}{4}{0pt}%
+  {0.1pt plus 0.1pt minus 0.1pt}{-0.5em}{\fs.11.{13.6}.\it}}
+\makeatother
+
+
+% Match the blue bands on this appendix's linked notation headings.
+\newcommand{\notationheadingtarget}[2]{%
+  \raisebox{1.5em}[0pt][0pt]{\hypertarget{#1}{}}#2}
+\newcommand{\notationbacklink}[1]{%
+  \hyperlink{#1}{\mbox{\normalfont\small Notations}}}
+\makeatletter
+\newcommand{\notationheadingband}[1]{%
+  \noindent
+  \colorbox{blue!7}{%
+    \kern-\fboxsep
+    \parbox{\dimexpr\linewidth-\fboxsep\relax}{\color{blue}#1}}\par}
+\newcommand{\ribbonsection}{\@startsection{section}{1}{0pt}%
+  {-6pt plus -6pt minus -1pt}{2.5pt}{\AppendixSectionHeadSize\bfseries\notationheadingband}}
+\newcommand{\ribbonsubsection}{\@startsection{subsection}{2}{0pt}%
+  {-4pt plus -4pt minus -1pt}{2pt}{\AppendixFontSize\bfseries\notationheadingband}}
+\newcommand{\ribbonsubsubsection}{\@startsection{subsubsection}{3}{0pt}%
+  {3pt plus 3pt minus 1pt}{2.5pt}{\AppendixFontSize\bfseries\notationheadingband}}
+\makeatother
+
+% Vector reading guides for the appendices; all dimensions are in cm.
+\tikzset{
+  appdiagram/.style={x=1cm,y=1cm,>=Stealth,
+    font=\sffamily\linespread{1}\fontsize{9.5}{11.5}\selectfont,
+    execute at begin picture={\hyphenpenalty=10000\relax}},
+  appbox/.style={draw=black!35,line width=.55pt,fill=white,
+    align=center,inner xsep=5pt,inner ysep=6pt,minimum height=12mm},
+  appaccent/.style={appbox,draw=blue!60!black,fill=blue!4},
+  appquiet/.style={appbox,draw=black!25,fill=black!3},
+  appnote/.style={align=center,inner sep=0pt},
+  appsmall/.style={font=\sffamily\fontsize{8.5}{10}\selectfont,align=center},
+  appflow/.style={->,draw=black!65,line width=.75pt,shorten >=2pt,shorten <=2pt}
+}
+
+\numberwithin{equation}{section}
+
+\clearpage
+\section*{Model Notation and Conventions}
+\addcontentsline{toc}{section}{Model Notation and Conventions}
+\label{app:notation}
+
+\noindent Bold type denotes decision variables, and blue type denotes quantities calculated from those decisions. The same quantity can be calculated in one period and treated as a known input in the next. For example, Table~\ref{tab:backlog-timing} shows the backlog of ripe trees, $\hsB _\hst $, in blue when it is calculated from the week-$\hst $ harvest decisions and in plain type when it is carried forward as a known input to the solve for week $\hst +1$.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.16}
+\setlength{\LTpre}{6pt}
+\setlength{\LTpost}{6pt}
+\setlength{\LTcapwidth}{\linewidth}
+\begin{longtable}{@{}p{.20\textwidth}p{.10\textwidth}p{.62\textwidth}@{}}
+\caption{Notation (color) of backlog variable across weeks}\label{tab:backlog-timing}\\[-8pt]
+\toprule
+\textbf{Timing} & \textbf{Backlog} & \textbf{Role} \\
+\midrule
+\endhead
+Start of week $\hst $ & $\hsB _{\hst -1}$ & Inherited input to the week-$\hst $ solve. \\*
+Week-$\hst $ solve & $\Derived{\hsB _\hst }$ & Calculated at the end of week $\hst $ from
+incoming backlog ($\hsB _{\hst -1}$), newly ripe trees ($\hsF _\hst $), and the current
+harvest decision ($\bm \hsq _\hst ^{\hssfresh },\bm \hsq _\hst ^{\hsslate }$). \\*
+Start of week $\hst +1$ & $\hsB _\hst $ & Inherited input once the week-$\hst $ harvest
+has been implemented. \\
+\bottomrule
+\multicolumn{3}{@{}r@{}}{\hyperref[app:backlog-notation]{Harvest and backlog}}\\
+\end{longtable}
+\endgroup
+
+Table~\ref{tab:notation} collects the
+symbols used to describe the process and the grower's decisions. In the
+table, bold denotes decisions. Blue marks quantities calculated from a current decision or transition. Observations, forecasts supplied to the current solve, and inherited inputs use plain type.
+
+We use $\hsbRp$ and $\hsbZp$ for nonnegative real numbers and integers, including zero. A superscript $0$ denotes a Benchmark parameter. Hats denote forecasts, and tildes denote quantities in the remaining-season plan. For ripening and domestic availability, an overbar marks an input to the weekly solve. We use observations for the current week and forecasts for future weeks. Bars also mark upper bounds, and the bar on $\hsJ$ denotes an average over the initial-state distribution.
+
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.45}
+\setlength{\LTpre}{6pt}
+\setlength{\LTpost}{6pt}
+\setlength{\LTcapwidth}{\linewidth}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.27\textwidth}
+  >{\centering\arraybackslash}p{.19\textwidth}
+  >{\raggedright\arraybackslash}p{.48\textwidth}@{}}
+\caption{Model Notation by Module}\label{tab:notation}\\[-8pt]
+\multicolumn{3}{@{}p{\dimexpr.94\textwidth+4\tabcolsep\relax}@{}}{%
+  \textbf{Table sections}\par\smallskip
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X
+                                    >{\raggedright\arraybackslash}X@{}}
+    \textbullet\enspace\hyperlink{tab:notation:sets}{Sets, Indices, and Calendar} &
+    \textbullet\enspace\hyperlink{tab:notation:parameters}{Model Parameters}\\
+    \textbullet\enspace\hyperlink{tab:notation:decisions}{Model Decisions} &
+    \textbullet\enspace\hyperlink{tab:notation:policies}{Policy Construction and Evaluation}
+  \end{tabularx}%
+}\\*
+\addlinespace[3pt]
+\toprule
+\textbf{Item \textit{(units)}} & \textbf{Symbol} & \textbf{Definition}\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\strut\textbf{Table \thetable: continued}}\\[-1pt]
+\toprule
+\textbf{Item \textit{(units)}} & \textbf{Symbol} & \textbf{Definition}\\
+\midrule
+\endhead
+\midrule\multicolumn{3}{r}{Continued on next page}\\\endfoot
+\bottomrule\endlastfoot
+\multicolumn{3}{@{}l@{}}{\makebox[\dimexpr.94\textwidth+4\tabcolsep\relax][s]{\hypertarget{tab:notation:sets}{\color{blue}\textbf{Sets, Indices, and Calendar}}\hfill\hyperlink{app:notation:text-calendar}{Section~\ref*{sec:information}}}}\\*
+Planning calendar \newline \textit{(weeks)} & $\hscT $ &
+Finite set $\{1,\ldots,\hst ^{\hssfinal }\}$ containing all hiring cutoff weeks and harvest weeks.\\
+Harvest window \newline \textit{(weeks)} & $\hscT _\hsH $ &
+Set $\{\hst _\hsH ^{\hssstart },\ldots,\hst _\hsH ^{\hssend }\}\subseteq\hscT $. The endpoints are the first and last harvest weeks, both included.\\
+Current decision week \newline \textit{(weeks)} & $\hst \in\hscT $ &
+Week in which the grower observes the state, solves the model, and implements the current decisions.\\
+Target week \newline \textit{(weeks)} & $\hst '\in\hscT $ &
+Week to which a forecast or a planned action applies. In a week-$\hst $ remaining-season solve, $\hst '\in\hsremainingweeks{\hst} $, where $\hsremainingweeks{\hst} =\{\hst ,\ldots,\hst ^{\hssfinal }\}$ is the set of remaining planning weeks.\\
+Before harvest & $\hst <\hst _\hsH ^{\hssstart }$ &
+Newly ripe trees, backlog, and all operating decisions are zero. Orders may be finalized when a selected hiring contract window has hiring cutoff week $\hslambda _\hsj =\hst $, and their hiring charges enter the outlay.\\
+Harvest close & $\hst =\hst _\hsH ^{\hssend }$ &
+The last harvest week is included in the operating constraints. Harvest determines closing backlog, and the terminal charge applies once.\\
+After harvest & $\hst >\hst _\hsH ^{\hssend }$ &
+Newly ripe trees and all operating decisions are zero. Backlog remains at its harvest-close value, with no further harvest or repeated terminal charge.\\
+Worker type & $\hsw \in\{\hsd ,\hsf \}$ &
+Worker pool, with $\hsd $ for domestic workers and $\hsf $ for foreign guest workers.\\
+Staffing regime & $\hsg $ &
+The baseline regimes are \emph{Benchmark} ($0$) and \emph{Adaptive} ($\mathrm{A}$). Table~\ref{tab:regimes} gives their hiring choices. Section~\ref{app:hiring_flexibility_scenarios} defines the intermediate Adaptive variants.\\
+Candidate foreign guest worker batch catalog & $\hscK '$ &
+Full finite set of labels available for new orders, fixed before evaluation. Labels of initially inherited orders are disjoint from this catalog.\\
+\textit{Benchmark} batch labels & $\hscK ^0\subseteq\hscK '$ &
+Labels of the batches required under the \textit{Benchmark} regime.\\
+Allowed batch labels & $\hscK ^\hsg \subseteq\hscK '$ &
+Labels available under regime $\hsg $. See Tables~\ref{tab:regimes} and~\ref{tab:hiring_flexibility_scenarios}.\\
+Required batch labels & $\hscR ^\hsg \subseteq\hscK ^\hsg $ &
+Labels that must be used under regime $\hsg $. Each required label must have a feasible contract window.\\
+\addlinespace[5pt]
+\multicolumn{3}{@{}l}{\hypertarget{tab:notation:parameters}{\color{blue}\textbf{Model Parameters}}}\\*
+\rowcolor{blue!7}[0pt][0pt]
+\multicolumn{3}{@{}l@{}}{\makebox[\dimexpr.94\textwidth+4\tabcolsep\relax][s]{\hypertarget{tab:notation:forecast}{\textbf{Forecast}}\hfill\hyperlink{app:notation:text-forecast}{Section~\ref*{sec:forecasts}}}}\\*
+\addlinespace[2pt]
+\rowcolor{blue!7}[0pt][0pt]\multicolumn{3}{@{}l@{}}{Observed Actuals and Estimates}\\*
+Newly ripe trees \newline \textit{(tree equivalents)} & $\hsF _\hst \in\hsbRp $ &
+Quantity that becomes ripe in week $\hst $, observed before the decision and excluding incoming backlog. It is zero for $\hst \notin\hscT _\hsH $.\\
+Initial ripening forecasts & $\widehat \hsF _{\hssch ,\hsu }$ & Forecasts issued in $\hssch \in\{-1,0\}$ for $\hsu \in\hscT _\hsH $, supplied with each season input.\\
+Initial forecast revision & $\hsDelta \widehat \hsF _{0,\hsu }$ & Difference between the forecasts issued in weeks $0$ and $-1$ for target week $\hsu\in\hscT_\hsH$. We record this difference in the preseason information $\hscO_0$.\\
+Ripening forecast \newline \textit{(tree equivalents)} & $\widehat \hsF _{\hst ,\hst '}$ &
+Nonnegative forecast issued in week $\hst $ for target week $\hst '>\hst $. Planning decisions use $\hst \in\hscT $; initial releases also use issue weeks $-1$ and $0$. Forecasts are zero outside harvest.\\
+Published forecast revision \newline \textit{(tree equivalents)} & $\hsDelta \widehat \hsF _{\hst ,\hst '}$ &
+Change from the previous forecast to the forecast published in week $\hst $ after imposing nonnegativity.\\
+Simulated season path index & $\hsseasonpath$ &
+Index of a simulated season. Matched policies use the same exogenous path for each index.\\
+\addlinespace[2pt]
+\rowcolor{blue!7}[0pt][0pt]
+\multicolumn{3}{@{}l@{}}{\makebox[\dimexpr.94\textwidth+4\tabcolsep\relax][s]{\hypertarget{tab:notation:harvest-parameters}{\textbf{Harvest Process}}\hfill\hyperref[sec:operations]{Section~\ref*{sec:operations}}}}\\*
+\addlinespace[2pt]
+\rowcolor{blue!7}[0pt][0pt]\multicolumn{3}{@{}l@{}}{Harvest}\\*
+Harvest productivity \newline \textit{(tree equivalents per productive hour)} & $\hsgamma $ &
+Quantity harvested per productive labor hour, common to both worker pools.\\
+Fresh harvest value \newline \textit{(dollars per tree equivalent)} & $\hsp ^{\hssfresh }$ &
+Value of harvesting one tree equivalent in the week it becomes ripe.\\
+Late harvest value \newline \textit{(dollars per tree equivalent)} & $\hsp ^{\hsslate }$ &
+Value of harvesting one tree equivalent from the incoming backlog.\\
+Terminal backlog charge \newline \textit{(dollars per tree equivalent)} & $\hsp ^{\hssloss }$ &
+Incremental charge per tree equivalent left unharvested at the end of the horizon.\\
+\addlinespace[2pt]
+\rowcolor{blue!7}[0pt][0pt]\multicolumn{3}{@{}l@{}}{Hiring}\\*
+Minimum hiring lead time \newline \textit{(weeks)} & $\hst ^{\hsslead }$ &
+Positive integer number of weeks between finalization and worker availability for a new order: $\hst _\hsj ^{\hssstart }=\hslambda _\hsj +\hst ^{\hsslead }$.\\
+Historical hiring lead time \newline \textit{(weeks)} & $\hst _\hsk ^{\hsslead,\hssinit}$ & Input parameter recording the lead time in force when an initially inherited order was finalized; used only to validate its historical dates.\\
+Contract duration limits \newline \textit{(weeks)} & $\underline \hst ^{\hssdur },\overline \hst ^{\hssdur }$ &
+Integer bounds with $1\le\underline \hst ^{\hssdur }\le\overline \hst ^{\hssdur }$. Both the start and end week count toward duration.\\
+Batch-size cap \newline \textit{(workers)} & $\bar \hsn \in\hsbZpp $ &
+Positive integer maximum number of workers in a batch order. A selected contract window has between one and $\bar \hsn $ workers.\\
+Fixed visa-processing and administration cost \newline \textit{(dollars per batch)} & $\hsc ^\hsf $ & One-time processing, recruitment, and filing costs for each guest-worker batch, charged when the order is finalized.\\
+Per-worker visa and arrival cost \newline \textit{(dollars per worker)} & $\hsc ^\hsv $ & One-time worker-level visa, transportation, and onboarding costs per hired guest worker, charged when the order is finalized.\\
+Weekly contract cost \newline \textit{(dollars per contracted worker per week)} & $\hsc ^\hssch $ & Weekly housing and transportation costs plus an allowance for expected three-fourths guarantee payments per foreign guest worker under an active contract.\\
+Nominal start week \newline \textit{(weeks)} & $\hst _\hsk ^{\hssstart ,0}$ &
+Fixed availability start for \textit{Benchmark} batch $\hsk \in\hscK ^0$.\\
+Nominal end week \newline \textit{(weeks)} & $\hst _\hsk ^{\hssend ,0}$ &
+\textit{Benchmark} end calculated from its fixed start and reference duration.\\
+Nominal contract duration \newline \textit{(weeks)} & $\hst _\hsk ^{\hssdur ,0}$ &
+Prescribed duration for a batch under \textit{Benchmark} and the fixed-duration scenarios in Section~\ref{app:hiring_flexibility_scenarios}.\\
+\textit{Benchmark} hiring cutoff week \newline \textit{(weeks)} & $\hst _\hsk ^{\hsscut ,0}$ & Known hiring cutoff week for \textit{Benchmark} batch $\hsk \in\hscK ^0$, calculated as its input availability start minus the hiring lead time.\\
+\textit{Benchmark} contract window & $\hsj _\hsk ^0$ & Fixed window $(\hst _\hsk ^{\hssstart ,0},\hst _\hsk ^{\hssend ,0})$ assigned to \textit{Benchmark} batch $\hsk \in\hscK ^0$.\\
+Feasible contract windows & $\hscA _\hsk ^{\hssord }$ &
+Start weeks and contract durations for batch $\hsk $, represented by integer start and end week pairs, satisfying the harvest-window, lead-time, and duration limits in \eqref{eq:windows}, before regime restrictions.\\
+Allowed contract windows & $\hscA _\hsk ^\hsg $ &
+Subset of $\hscA _\hsk ^{\hssord }$ permitted under regime $\hsg $. See Tables~\ref{tab:regimes} and~\ref{tab:hiring_flexibility_scenarios}.\\
+Contract window index & $\hsj \in\hscA _\hsk ^\hsg $ &
+Compact index for a fixed pair $(\hst _\hsj ^{\hssstart },\hst _\hsj ^{\hssend })$. Its inclusive duration is $\hst _\hsj ^{\hssend }-\hst _\hsj ^{\hssstart }+1$. The same $\hsj $ indexes activations and order sizes in Appendices~\ref{app:model} and~\ref{app:planning}.\\
+Window finalization week \newline \textit{(weeks)} & $\hslambda _\hsj $ &
+Known coefficient $\hst _\hsj ^{\hssstart }-\hst ^{\hsslead }$ for possible window $\hsj $. Selecting the window selects its hiring cutoff week; current orders use $\hslambda _\hsj =\hst $.\\
+Window contract duration \newline \textit{(weeks)} & $\hst _\hsj ^{\hssdur }$ &
+Known inclusive duration $\hst _\hsj ^{\hssend }-\hst _\hsj ^{\hssstart }+1$ for possible window $\hsj $.\\
+\addlinespace[2pt]
+\rowcolor{blue!7}[0pt][0pt]\multicolumn{3}{@{}l@{}}{Allocation and Budget}\\*
+Available domestic workers \newline \textit{(workers)} & $\hsa _\hst ^\hsd \in\hsbZp $ &
+Observed integer number of domestic workers available at the start of week $\hst $. It is fixed data for the current solve.\\
+Regular-hours limit \newline \textit{(hours per worker per week)} & $\hsell ^\hsr $ &
+Maximum regular paid hours available per scheduled worker in a week.\\
+Overtime limit \newline \textit{(hours per worker per week)} & $\hsell ^\hso $ &
+Maximum overtime hours available per scheduled worker in a week.\\
+Regular wage \newline \textit{(dollars per hour)} & $\hsr $ &
+Regular hourly wage, common to both worker pools.\\
+Overtime multiplier & $\hsalpha =1.5$ &
+Factor applied to the regular wage to obtain the overtime wage.\\
+Seasonal expenditure cap \newline \textit{(dollars)} & $\bar \hsm$ &
+Maximum total outlay over the season when the cap is enabled.\\
+Domestic availability forecast \newline \textit{(workers)} & $\widehat \hsa _{\hst ,\hst '}^\hsd $ &
+Nonnegative forecast issued in week $\hst $ for domestic worker availability in a future harvest week $\hst '$. A conditional-mean forecast may be fractional and is not rounded.\\
+\addlinespace[5pt]
+\multicolumn{3}{@{}l@{}}{\makebox[\dimexpr.94\textwidth+4\tabcolsep\relax][s]{\hypertarget{tab:notation:decisions}{\color{blue}\textbf{Model Decisions}}\hfill\hyperlink{app:notation:text-decisions}{Section~\ref*{sec:information}}}}\\*
+\rowcolor{blue!7}[0pt][0pt]
+\multicolumn{3}{@{}l@{}}{\makebox[\dimexpr.94\textwidth+4\tabcolsep\relax][s]{\hypertarget{tab:notation:harvest-decisions}{\textbf{Harvest Process}}\hfill\hyperref[sec:operations]{Section~\ref*{sec:operations}}}}\\*
+Current action & $\bm \hsx _\hst $ &
+Vector of current harvest, staffing, hours, and order decisions defined in \eqref{eq:action}.\\
+Planned action & $\widetilde{\bm \hsx }_{\hst ,\hst '}$ &
+Action for target week $\hst '\in\hsremainingweeks{\hst} $ in the plan made in week $\hst $. Tildes denote planned decisions and calculated quantities, not future observations.\\
+\addlinespace[2pt]
+\rowcolor{blue!7}[0pt][0pt]\multicolumn{3}{@{}l@{}}{Harvest Decisions}\\*
+Fresh harvest \newline \textit{(tree equivalents)} & $\bm \hsq _\hst ^{\hssfresh }\in\hsbRp $ &
+Continuous quantity harvested from trees that newly ripen in week $\hst $, bounded by $\hsF _\hst $.\\
+Late harvest \newline \textit{(tree equivalents)} & $\bm \hsq _\hst ^{\hsslate }\in\hsbRp $ &
+Continuous quantity harvested in week $\hst $ from incoming backlog, bounded by $\hsB _{\hst -1}$.\\
+End-of-week backlog \newline \textit{(tree equivalents)} & $\Derived{\hsB _\hst }$ &
+Ripe quantity left unharvested at the end of week $\hst $. It becomes the incoming backlog for week $\hst +1$.\\
+Planned harvest and hours & $\widetilde{\bm \hsq}_{\hst,\hst'}^{\hssfresh},\ \widetilde{\bm \hsq}_{\hst,\hst'}^{\hsslate}$\newline $\widetilde{\bm \hsh}_{\hst,\hst'}^\hsw,\ \widetilde{\bm \hso}_{\hst,\hst'}^\hsw,\ \widetilde{\bm \hsz}_{\hst,\hst'}^\hsw$ &
+All corresponding planned harvest quantities and hours are continuous and nonnegative. They are fixed to zero outside harvest, as are planned schedules.\\
+Planned end-of-week backlog \newline \textit{(tree equivalents)} & $\Derived{\widetilde \hsB _{\hst ,\hst '}}$ &
+Backlog at the end of target week $\hst '$ projected by the plan made in week $\hst $.\\
+\addlinespace[2pt]
+\rowcolor{blue!7}[0pt][0pt]\multicolumn{3}{@{}l@{}}{Hiring Decisions}\\*
+Finalized and unfinalized batch labels & $\hscK(\hscH _\hst),\ \hscK_{\hst,+}^\hsg$ &
+Labels in the finalized record and eligible regime labels outside that record. See \eqref{eq:unfinalized_labels}.\\
+Feasible season-long hiring trajectories & $\hscF^\hsg$ &
+Feasible hiring decisions in the common catalog of batch--window pairs. See Section~\ref{sec:contracts}.\\
+Candidate foreign guest worker batches eligible this week & $\hscK _\hst ^\hsg (\hscH _\hst )$ &
+Unfinalized labels with at least one permitted hiring contract window satisfying $\hslambda _\hsj =\hst $. Eligibility does not require hiring today if later hiring contract windows remain.\\
+Current contract windows & $\hscA _{\hsk ,\hst }^{\hsg ,\hssnow }$ &
+Windows $\hsj \in\hscA _\hsk ^\hsg $ with $\hslambda _\hsj =\hst $, available for finalization now.\\
+Contract window activation & $\bm \hsb _{\hsk \hsj }\in\{0,1\}$ &
+Equals one if batch $\hsk $ is ordered for window $\hsj $ in hiring cutoff week $\hslambda _\hsj $. In week $\hst $, only eligible labels and windows whose hiring cutoff week is the current week are chosen; the seasonal collection assembles these weekly decisions.\\
+Order size \newline \textit{(workers)} & $\bm \hsn _{\hsk \hsj }\in\hsbZp $ &
+Workers ordered for batch $\hsk $ under window $\hsj $ in its hiring cutoff week. Count is zero if unselected and between one and $\bar \hsn $ if selected. Current and seasonal scopes follow the activation row.\\
+Hiring cutoff week \newline \textit{(weeks)} & $\Derived{\hst _\hsk ^{\hsscut }}$ &
+Actual finalization week recorded for a binding batch. For a newly ordered batch it equals its selected availability start minus the hiring lead time.\\
+Implemented contract dates and duration & $\hst_\hsk^{\hssstart},\ \hst_\hsk^{\hssend},\ \hst_\hsk^{\hssdur}$ &
+Dates and inclusive length of the selected hiring contract window.\\
+Newly finalized batches \newline \textit{(batches)} & $\Derived{\hsN _\hst ^{\hssord ,\hsg }}$ &
+Number of new batch orders finalized in week $\hst $ under regime $\hsg $.\\
+Newly ordered workers \newline \textit{(workers)} & $\Derived{\hsN _\hst ^{\hssvisa ,\hsg }}$ &
+Number of workers in the new orders finalized in week $\hst $ under regime $\hsg $.\\
+Remaining contract windows & $\hscA _{\hsk ,\hst }^{\hsg ,+}$ &
+Windows $\hsj \in\hscA _\hsk ^\hsg $ with $\hslambda _\hsj \ge \hst $, available in the current remaining-season plan.\\
+Planned order activation & $\widetilde{\bm \hsb }_{\hst ,\hsk \hsj }$ &
+Binary for each remaining label $\hsk \in\hscK _{\hst ,+}^\hsg $ and window $\hsj \in\hscA _{\hsk ,\hst }^{\hsg ,+}$. Selection is enforced across all remaining hiring contract windows of a label.\\
+Planned order size \newline \textit{(workers)} & $\widetilde{\bm \hsn }_{\hst ,\hsk \hsj }$ &
+Nonnegative integer for each remaining label and remaining hiring contract window. Future order sizes remain integer and satisfy \eqref{eq:size}.\\
+Planned hiring cutoff week \newline \textit{(weeks)} & $\Derived{\widetilde \hst _{\hst ,\hsk }^{\hsscut }}$ &
+Hiring cutoff week of the selected planned hiring contract window, calculated by \eqref{eq:selected_cutoff}. Zero denotes an unused optional candidate foreign guest worker batch, not an order in week zero.\\
+Planned contract dates and duration & $\widetilde\hst_{\hst,\hsk}^{\hssstart},\ \widetilde\hst_{\hst,\hsk}^{\hssend},\ \widetilde\hst_{\hst,\hsk}^{\hssdur}$ &
+Dates and inclusive length of the selected window in \eqref{eq:selected_timing}.\\
+Inherited and planned guest-worker availability & $\hsa_{\hst,\hst'}^{\hsf,\hssold},\ \widetilde\hsa_{\hst,\hst'}^\hsf$ &
+Workers on inherited contracts and total workers after including planned orders in \eqref{eq:oldavailability} and \eqref{eq:planavailability}.\\
+Planned hiring totals & $\widetilde\hsN_{\hst,\hst'}^{\hssord,\hsg},\ \widetilde\hsN_{\hst,\hst'}^{\hssvisa,\hsg}$ &
+Batches and workers planned for the hiring cutoff week $\hst '$ in \eqref{eq:planorders} and \eqref{eq:planworkers}.\\
+\addlinespace[2pt]
+\rowcolor{blue!7}[0pt][0pt]\multicolumn{3}{@{}l@{}}{Allocation Decisions}\\*
+Scheduled workers \newline \textit{(workers)} & $\bm \hssch _\hst ^\hsw \in\hsbZp $ &
+Integer number of workers from pool $\hsw \in\{\hsd ,\hsf \}$ scheduled for the current week. Future planned schedules use the explicitly stated relaxation below.\\
+Regular paid hours \newline \textit{(hours)} & $\bm \hsh _\hst ^\hsw \in\hsbRp $ &
+Continuous total regular paid hours assigned to pool $\hsw $ in week $\hst $.\\
+Overtime hours \newline \textit{(hours)} & $\bm \hso _\hst ^\hsw \in\hsbRp $ &
+Continuous total overtime hours assigned to pool $\hsw $ in week $\hst $.\\
+Productive hours \newline \textit{(hours)} & $\bm \hsz _\hst ^\hsw \in\hsbRp $ &
+Continuous hours that pool $\hsw $ devotes to harvesting in week $\hst $, drawn from paid regular and overtime hours.\\
+Foreign productive-use indicator & $\bm \hsu _\hst ^\hsf \in\{0,1\}$ &
+Must equal one if foreign guest workers perform any productive work in week $\hst $. It may be zero when those productive hours are zero.\\
+Planned scheduled workers \newline \textit{(workers)} & $\widetilde{\bm \hssch }_{\hst ,\hst '}^\hsw $ &
+The domain is $\hsbRp$ for future domestic schedules and $\hsbZp$ otherwise, as in \eqref{eq:plandomains}.\\
+Planned productive-use indicator & $\widetilde{\bm \hsu }_{\hst ,\hst '}^\hsf $ &
+Binary in every remaining target week, including future weeks. It is fixed to zero outside harvest.\\
+\addlinespace[5pt]
+\multicolumn{3}{@{}l@{}}{\makebox[\dimexpr.94\textwidth+4\tabcolsep\relax][s]{\hypertarget{tab:notation:policies}{\color{blue}\textbf{Policy Construction and Evaluation}}\hfill\hyperref[app:planning]{Appendix~\ref*{app:planning}}}}\\*
+\rowcolor{blue!7}[0pt][0pt]
+\multicolumn{3}{@{}l@{}}{\makebox[\dimexpr.94\textwidth+4\tabcolsep\relax][s]{\hypertarget{tab:notation:state}{\textbf{State}}\hfill\hyperlink{app:notation:text-state}{Section~\ref*{sec:information}}}}\\*
+Pre-season information & $\hscO _0$ & Initial forecast releases and their revision, defined in \eqref{eq:preseason_tuple}.\\
+Initial observed state & $\hsS _1^{(\hsseasonpath )}$ & Week-1 state generated for replication $\hsseasonpath $ before the first decision. Its observations may vary across paths. Matched runs share the same state.\\
+Initial-state distribution & $\hsmu _1$ & Distribution of $\hsS _1$ specified by the declared season inputs and shared across matched runs.\\
+State at the decision & $\hsS _\hst $ &
+Observations, inherited quantities, and forecasts available for the week-$\hst $ decision in \eqref{eq:state}; known inputs to that week's solve.\\
+Incoming backlog \newline \textit{(tree equivalents)} & $\hsB _{\hst -1}$ &
+Nonnegative quantity left unharvested at the end of week $\hst -1$. Its value is known before the week-$\hst $ decisions.\\
+Binding order record & $\Derived{\hscH _\hst }$ &
+Orders finalized before week $\hst $, including inherited orders. Each entry is $(\hsk ,\hst _\hsk ^{\hsscut },\hst _\hsk ^{\hssstart },\hst _\hsk ^{\hssend },\hsn _\hsk )$: label, hiring cutoff week, start, end, and worker count. These orders are known at the current solve and cannot be resized, moved, canceled, or ordered again.\\
+Active foreign guest workers \newline \textit{(workers)} & $\Derived{\hsa _\hst ^\hsf }(\hscH _\hst )$ &
+Workers in binding orders whose contract windows include week $\hst $.\\
+Opening expenditure allowance \newline \textit{(dollars)} & $\hsm _\hst $ &
+Unspent seasonal allowance inherited at the start of week $\hst $, known before the solve when the expenditure cap is active.\\
+Ripening forecast vector & $\hsfvec _\hst $ &
+Current forecasts $(\widehat \hsF _{\hst ,\hst '})_{\hst '\in\hscT _\hsH,\,\hst '>\hst }$, assembled from the forecasts available before the week-$\hst $ decision.\\
+Other observed information & $\hsv _\hst $ &
+Domestic availability forecasts, current published revisions for future targets, and the observed history $\hscO _\hst $ defined in \eqref{eq:state}.\\
+Observed history & $\hscO _\hst $ & Initial grower information and all observations and forecasts available through week $\hst $, with each forecast retained as originally issued.\\
+Next week's information & $\hsW _{\hst +1}$ &
+Newly ripe trees, domestic availability, and both forecast releases received before the next decision. See \eqref{eq:new_information_tuple}.\\
+Remaining expenditure allowance \newline \textit{(dollars)} & $\Derived{\hsm _{\hst +1}}$ &
+Amount of the seasonal expenditure allowance available after deducting week-$\hst $ outlay. For $\hst =\hst ^{\hssfinal }$, $\hsm _{\hst ^{\hssfinal }+1}$ is the terminal unspent allowance; no further decision is made.\\
+State transition & $\hsS ^\hstransitiontag $ &
+Map that gives the next state from the current state, current action, and new observations.\\
+\addlinespace[2pt]
+\rowcolor{blue!7}[0pt][0pt]
+\multicolumn{3}{@{}l@{}}{\makebox[\dimexpr.94\textwidth+4\tabcolsep\relax][s]{\hypertarget{tab:notation:policy-interface}{\textbf{Policies}}\hfill\hyperlink{app:notation:text-policies}{Section~\ref*{sec:control}}}}\\*
+\addlinespace[2pt]
+\rowcolor{blue!7}[0pt][0pt]\multicolumn{3}{@{}l@{}}{Policy Interface}\\*
+Feasible current actions & $\hscX _\hst ^\hsg (\hsS _\hst )$ &
+Actions available in week $\hst $ given the observed state $\hsS _\hst $ and staffing regime $\hsg $.\\
+Admissible policies & $\hsPi ^\hsg $ &
+Feasible policies under regime $\hsg $ whose decisions use only information available at the time.\\
+Policy action map & $\hsX _\hst ^{\hspi ,\hsg }$ &
+Rule that gives the week-$\hst $ action for observed state $\hsS _\hst $ under policy $\hspi $ and regime $\hsg $.\\
+\addlinespace[2pt]
+\rowcolor{blue!7}[0pt][0pt]\multicolumn{3}{@{}l@{}}{Rolling-Horizon Lookahead}\\*
+Remaining planning weeks \newline \textit{(weeks)} & $\hsremainingweeks{\hst} $ &
+Set $\{\hst ,\ldots,\hst ^{\hssfinal }\}\subseteq\hscT $ of target weeks in the week-$\hst $ solve. Harvest operating constraints apply only to $\hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH $.\\
+Newly ripe trees in the weekly plan \newline \textit{(tree equivalents)} & $\overline \hsF _{\hst ,\hst '}$ &
+Observed quantity for $\hst '=\hst $ and the current forecast for future target weeks.\\
+Domestic availability in the weekly plan \newline \textit{(workers)} & $\overline \hsa _{\hst ,\hst '}^\hsd $ &
+Observed worker availability for $\hst '=\hst $ and the current forecast for future harvest target weeks.\\
+Week-specific bound on foreign guest worker productive hours \newline \textit{(hours per week)} & $\overline\hsH^\hsf_{\hst,\hst'}$ &
+Upper bound for target week $\hst'$ in the week-$\hst$ solve. We compute it from active finalized contracts, eligible unfinalized batches, and per-worker hour limits. See \eqref{eq:planpriority1:1}.\\
+Feasible remaining-season plans & $\widetilde{\hscP }_\hst ^\hsg (\hsS _\hst )$ &
+Plans that satisfy the constraints of the week-$\hst $ planning problem given $\hsS _\hst $ and regime $\hsg $.\\
+Forecast objective value \newline \textit{(dollars)} & $\Derived{\hsZ _\hst ^\hsg(\hsS _\hst )}$ &
+Optimal objective value over the remaining horizon using the inputs available at week $\hst $.\\
+Selected maximizing plan & $\Derived{\hsp _\hst ^{\hsg ,*}}$ &
+A plan selected from the maximizers of the week-$\hst $ planning problem under regime $\hsg $.\\
+Solver pass index & $\hssolverpass$ &
+Position in the ordered sequence of solver objectives.\\
+\addlinespace[2pt]
+\rowcolor{blue!7}[0pt][0pt]
+\multicolumn{3}{@{}l@{}}{\makebox[\dimexpr.94\textwidth+4\tabcolsep\relax][s]{\hypertarget{tab:notation:evaluations}{\textbf{Evaluations}}\hfill\hyperref[app:objective]{Section~\ref*{app:objective}}}}\\*
+Weekly outlay \newline \textit{(dollars)} & $\Derived{\hsO _\hst ^\hsg }$ &
+Wages, weekly contract costs, and new order costs incurred in week $\hst $ under regime $\hsg $.\\
+Planned outlay and contribution & $\widetilde\hsO_{\hst,\hst'}^\hsg,\ \widetilde\hsC_{\hst,\hst'}^{\dagger,\hsg}$ &
+Outlay and contribution, including the harvest-close charge when applicable. See \eqref{eq:planoutlay} and \eqref{eq:plancontribution}.\\
+Weekly profit contribution \newline \textit{(dollars)} & $\Derived{\hsC _\hst ^\hsg }$ &
+Week-$\hst $ harvest value less weekly outlay under regime $\hsg $.\\
+Contribution with terminal charge \newline \textit{(dollars)} & $\Derived{\hsC _\hst ^{\dagger,\hsg }}$ &
+Weekly contribution after deducting a backlog charge in the terminal week.\\
+Expected seasonal profit \newline \textit{(dollars)} & $\hsJ ^{\hspi ,\hsg }(\hsS _1)$ &
+Expected implemented seasonal profit conditional on the observed initial state $\hsS _1$, as in \eqref{eq:policyvalue}.\\
+Initial-state-averaged profit \newline \textit{(dollars)} & $\overline \hsJ ^{\hspi ,\hsg }$ & Expected conditional policy value averaged over $\hsmu _1$, as in \eqref{eq:initial_state_averaged_value}.\\
+Optimal expected seasonal profit \newline \textit{(dollars)} & $\hsV _1^\hsg(\hsS _1)$ &
+Supremum of expected seasonal profit over admissible policies in regime $\hsg $.\\
+\end{longtable}
+\endgroup
+
+\section{Harvest Process and Model Background}
+\label{app:contents_heading_1}
+\label{app:model}
+\label{app:full_math}
+
+Figure~\ref{fig:app_model_map} shows the structure of the harvest process. Section~\ref{app:planning} specifies how the rolling-horizon policy chooses weekly actions.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[appdiagram]
+\node[appbox,text width=4.2cm] (a1) at (2,0) {\textbf{\ref{app:contents_heading_2} Baseline}\\One block, one pass};
+\node[appbox,text width=4.2cm] (a2) at (7.4,0) {\textbf{\ref{sec:information} Weekly calendar}\\Observe, decide, transition};
+\node[appbox,text width=4.2cm] (a3) at (12.8,0) {\textbf{\ref{sec:operations} Crop flow}\\Harvest and carry backlog};
+\node[appbox,text width=4.2cm] (a4) at (2,-2) {\textbf{\ref{sec:contracts} Staffing}\\Availability and commitments};
+\node[appbox,text width=4.2cm] (a5) at (7.4,-2) {\textbf{\ref{sec:accounts} Costs and profit}\\Outlays and contribution};
+\draw[appflow] (a1) -- (a2);
+\draw[appflow] (a2) -- (a3);
+\draw[appflow] (a3.south) -- (12.8,-1) -- (2,-1) -- (a4.north);
+\draw[appflow] (a4) -- (a5);
+\end{tikzpicture}
+\caption{Structure of the Harvest Process}
+\label{fig:app_model_map}
+\end{figure}
+
+\subsection{Single-block, single-pass baseline}
+\label{app:contents_heading_2}
+
+The model covers one block and one harvest pass. The pass may span several weeks.
+
+We measure harvest and backlog in continuous tree-equivalent units. If a reference tree yields 40~kg of fruit, for example, then 100~kg corresponds to 2.5 tree equivalents. This lets us carry fruit forward without rounding harvest or backlog to whole trees.
+
+\subsection{Weekly calendar and information}
+\label{app:contents_heading_3}
+\label{sec:information}
+\label{app:calendar_information}
+
+Figure~\ref{fig:hiring_harvest_information} shows when forecast updates and realized ripening become available relative to hiring cutoffs.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,
+  event/.style={align=center,text width=2.5cm,inner sep=2pt,
+    font=\linespread{1}\fontsize{9}{11}\selectfont},
+  lane/.style={font=\linespread{1}\fontsize{9}{11}\selectfont},
+  first/.style={blue!65!black,thick},second/.style={teal!75!black,thick}]
+  \draw[->,thick] (0,0) -- (14.7,0) node[above left,lane] {Week};
+  \foreach \x in {1.5,3.5,5.1,9.0,12.6}
+    \draw (\x,-.10) -- (\x,.10);
+  \node[event,above] at (1.5,.18)
+    {\textbf{Batch 1}\\Hiring cutoff week\\$\hst _1^{\hsscut }$};
+  \node[event,above] at (3.5,.18)
+    {\textbf{Forecast update}\\Available to Batch 2};
+  \node[event,above] at (5.1,.18)
+    {\textbf{Batch 2}\\Hiring cutoff week\\$\hst _2^{\hsscut }$};
+  \node[event,above] at (9.0,.18)
+    {\textbf{Batch 1 starts}\\$\hst _1^{\hssstart}$};
+  \node[event,above] at (12.6,.18)
+    {\textbf{Batch 2 starts}\\$\hst _2^{\hssstart}$};
+  \draw[first,densely dotted] (1.5,-.10) -- (1.5,-.84)
+    (9.0,-.10) -- (9.0,-.84);
+  \draw[second,densely dotted] (5.1,-.10) -- (5.1,-1.65)
+    (12.6,-.10) -- (12.6,-1.65);
+  \node[lane,anchor=west,blue!65!black] at (0,-.84) {\textbf{Batch 1}};
+  \node[lane,anchor=west,teal!75!black] at (0,-1.65) {\textbf{Batch 2}};
+  \draw[first,dashed] (1.5,-.84) -- (9.0,-.84)
+    node[pos=.42,above,lane] {Hiring lead time $\hst^{\hsslead}$};
+  \draw[second,dashed] (5.1,-1.65) -- (12.6,-1.65)
+    node[midway,above,lane] {Hiring lead time $\hst^{\hsslead}$};
+  \draw[first,line width=2pt] (9.0,-.84) -- (12.2,-.84)
+    node[midway,above,lane] {Active contract};
+  \draw[second,line width=2pt] (12.6,-1.65) -- (14.7,-1.65)
+    node[midway,above,lane] {Active contract};
+  \fill[blue!65!black] (1.5,-.84) circle[radius=1.5pt]
+    (9.0,-.84) circle[radius=1.5pt];
+  \fill[teal!75!black] (5.1,-1.65) circle[radius=1.5pt]
+    (12.6,-1.65) circle[radius=1.5pt];
+  \node[lane,align=center] at (7.35,-2.16)
+    {The grower observes actual newly ripe trees at the start of every harvest week.};
+\end{tikzpicture}
+\caption{Forecast updates and realized ripening for two hiring cutoff weeks}
+\label{fig:hiring_harvest_information}
+\end{figure}
+
+\ribbonsubsubsection*{\notationheadingtarget{app:notation:text-calendar}{Sets, Indices, and Calendar}\hfill\notationbacklink{tab:notation:sets}}
+The planning calendar covers all hiring cutoff weeks and the full harvest window. Hiring can occur before harvest opens.
+
+\ribbonsubsubsection*{\notationheadingtarget{app:notation:text-state}{State}\hfill\notationbacklink{tab:notation:state}}
+\noindent\textbf{Assumption 1a (Information available at the time of decision).}
+\textit{The grower observes current ripening and domestic availability and receives the latest forecasts before choosing the week's action. Actual conditions in future contract weeks are revealed as those weeks begin.}
+
+The information available at the decision is recorded as follows.
+\begin{subequations}
+\label{eq:state}
+\begin{equation}
+\hsfvec _\hst =(\widehat \hsF _{\hst ,\hst '})_{\hst '\in\hscT _\hsH,\,\hst '>\hst },
+\qquad \forall \hst \in\hscT .
+\label{eq:state:2}
+\end{equation}
+\begin{equation}
+\hscO_0=\left(
+(\widehat\hsF_{\hssch,\hsu})_{\hssch\in\{-1,0\},\,\hsu\in\hscT_\hsH},
+(\hsDelta\widehat\hsF_{0,\hsu})_{\hsu\in\hscT_\hsH}
+\right).
+\label{eq:preseason_tuple}
+\end{equation}
+The observed history adds observations through week $\hst $ and retains forecasts as originally issued.
+\begin{equation}
+\hscO _\hst =\left(\hscO _0,\left(\hsF _\hssch ,\hsa _\hssch ^\hsd ,\hsfvec _\hssch ,(\widehat \hsa _{\hssch ,\hsu }^\hsd )_{\hsu \in\hscT _\hsH ,\,\hsu >\hssch }\right)_{\hssch =1}^{\hst }\right),
+\qquad \forall \hst \in\hscT .
+\label{eq:observed_history}
+\end{equation}
+\begin{equation}
+\hsv _\hst =\left((\widehat \hsa _{\hst ,\hsu }^\hsd )_{\hsu \in\hscT _\hsH ,\,\hsu >\hst },(\hsDelta \widehat \hsF _{\hst ,\hsu })_{\hsu \in\hscT _\hsH ,\,\hsu > \hst },\hscO _\hst \right),
+\qquad \forall \hst \in\hscT .
+\label{eq:information_component}
+\end{equation}
+The state combines those releases and the observed history with current conditions and commitments.
+\begin{equation}
+\hsS _\hst =(\hsB _{\hst -1},\hsF _\hst ,\hsa _\hst ^\hsd ,\hscH _\hst ,\hsm _\hst ,\hsfvec _\hst ,\hsv _\hst ),
+\qquad \forall \hst \in\hscT .
+\label{eq:state:1}
+\end{equation}
+\end{subequations}
+Forecast revisions use $\hsDelta\widehat\hsF_{\hst,\hsu}=\widehat\hsF_{\hst,\hsu}-\widehat\hsF_{\hst-1,\hsu}$. Earlier revisions are recoverable from the history of releases. Future forecast and revision vectors are empty from the start of the final harvest week.
+
+\ribbonsubsubsection[Season inputs and forecast releases]{\notationheadingtarget{app:notation:text-forecast}{Season inputs and forecast releases}\hfill\notationbacklink{tab:notation:forecast}}
+\label{sec:forecasts}
+
+Supply one record per season with the planning and harvest calendars, physical and cost parameters, opening commitments, and the opening spending cap when active. Each record includes observed weekly ripening and domestic headcounts, the two initial ripening releases in \eqref{eq:preseason_tuple}, and dated ripening and domestic availability forecasts for future harvest weeks. Use nonnegative ripening amounts and forecasts, zero ripening outside harvest, integer observed domestic headcounts, and nonnegative domestic forecasts that may be fractional. Keep each forecast indexed by its issue week and target week. At each weekly decision the simulator publishes that week's observations and forecasts.
+
+\ribbonsubsubsection*{\notationheadingtarget{app:notation:text-decisions}{Model Decisions}\hfill\notationbacklink{tab:notation:decisions}}
+The policy chooses the weekly action from $\hsS_\hst$. Section~\ref{sec:contracts} specifies which orders are eligible that week.
+\begin{equation}
+\bm \hsx _\hst =\left(\bm \hsq _\hst ^{\hssfresh },\bm \hsq _\hst ^{\hsslate },
+\{\bm \hssch _\hst ^\hsw ,\bm \hsh _\hst ^\hsw ,\bm \hso _\hst ^\hsw ,\bm \hsz _\hst ^\hsw \}_{\hsw \in\{\hsd ,\hsf \}},
+\bm \hsu _\hst ^\hsf ,\{\bm \hsb _{\hsk \hsj },\bm \hsn _{\hsk \hsj }\}_{\hsk \in\hscK _\hst ^\hsg (\hscH _\hst ),\,\hsj \in\hscA _{\hsk ,\hst }^{\hsg ,\hssnow }}\right),
+\qquad \forall \hst \in\hscT .
+\label{eq:action}
+\end{equation}
+
+\noindent\textbf{Assumption 1b (New information).}
+\textit{Conditional on the information available at the start of week $\hst$, hiring and allocation decisions leave the distribution of $\hsW_{\hst+1}$ unchanged.}
+
+We specify the next release by
+\begin{subequations}
+\label{eq:transition}
+\begin{equation}
+\hsW_{\hst+1}=\left(\hsF_{\hst+1},\hsa_{\hst+1}^\hsd,\hsfvec_{\hst+1},
+(\widehat\hsa_{\hst+1,\hsu}^\hsd)_{\hsu\in\hscT_\hsH,\,\hsu>\hst+1}\right),
+\qquad \hst<\hst^{\hssfinal}.
+\label{eq:new_information_tuple}
+\end{equation}
+The simulator reads the domestic availability forecast from the supplied release.
+
+
+\paragraph{Initialization.}
+Start week 1 with zero backlog and the inherited order record validated in Section~\ref{sec:contracts}. If the spending cap is active, the opening allowance equals the cap, including a cap of zero. A disabled cap has no allowance balance. Form the first decision state from the preseason releases and week-1 information specified in Section~\ref{sec:forecasts}.
+
+\paragraph{Weekly sequence.}\mbox{}\par
+\label{app:system_transition}
+The simulator reveals the current observations and forecasts and computes guest worker availability from the opening order record using \eqref{eq:availability}. The policy returns a proposed action. The simulator validates it against the common feasibility checks in Section~\ref{app:simulator}. The required-batch cutoff check applies even when the cap is disabled. With an active cap, current outlay must fit within the opening allowance. If another planning week remains, check the proposed closing allowance against the reserve implied by the order record that would result from the action.
+
+Once the action passes validation, the simulator implements it, updates backlog and finalized orders, and records outlay, allowance, and contribution. If another planning week remains, it reveals the next release and forms the next state.
+\begin{equation}
+\Derived{\hsS _{\hst +1}}=\hsS ^\hstransitiontag (\hsS _\hst ,\bm \hsx _\hst ,\hsW _{\hst +1}),
+\qquad \hst <\hst ^{\hssfinal }.
+\label{eq:transition_state}
+\end{equation}
+\end{subequations}
+
+
+The backlog, order record, and allowance updates follow \eqref{eq:balance}, \eqref{eq:backlog_boundaries}, \eqref{eq:record}, and \eqref{eq:budgetstate}. Section~\ref{app:planning} gives the common simulation loop.
+
+\ribbonsubsection[Crop flow and harvest capacity]{Crop flow and harvest capacity\hfill\mbox{\normalfont\small\hyperref[tab:notation]{Notations} (\hyperlink{tab:notation:harvest-parameters}{parameters}, \hyperlink{tab:notation:harvest-decisions}{decisions})}}
+\label{app:contents_heading_5}
+\label{app:harvest_labor}
+\label{sec:operations}
+\label{app:common_recourse}
+
+Figure~\ref{fig:app_weekly_operations} shows how newly ripe fruit and opening backlog draw on the same harvest capacity.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[appdiagram]
+\node[appbox,text width=3.1cm] (new) at (1.8,0.75) {\textbf{Newly ripe trees}\\$\hsF _\hst $};
+\node[appbox,text width=3.1cm] (old) at (1.8,-0.9) {\textbf{Incoming backlog}\\$\hsB _{\hst -1}$};
+\node[appbox,text width=3.2cm] (fresh) at (6.6,0.75) {\textbf{Fresh harvest}\\$\bm \hsq _\hst ^{\hssfresh }\le \hsF _\hst $\\Price $\hsp ^{\hssfresh }$};
+\node[appbox,text width=3.2cm] (late) at (6.6,-0.9) {\textbf{Late harvest}\\$\bm \hsq _\hst ^{\hsslate }\le \hsB _{\hst -1}$\\Price $\hsp ^{\hsslate }$};
+\node[appaccent,text width=4.4cm] (backlog) at (12.1,-0.05) {\textbf{Closing backlog}\\$\Derived{\hsB _\hst }=\hsB _{\hst -1}+\hsF _\hst $\\$-\bm \hsq _\hst ^{\hssfresh }-\bm \hsq _\hst ^{\hsslate }$};
+\draw[appflow] (new) -- (fresh);
+\draw[appflow] (old) -- (late);
+\draw[appflow] (new.north) -- (1.8,2.05) -- node[midway,above,appsmall] {Unpicked newly ripe trees} (12.1,2.05) -- (backlog.north);
+\draw[appflow] (old.south) -- (1.8,-1.95) -- node[midway,below,appsmall] {Unpicked incoming backlog} (12.1,-1.95) -- (backlog.south);
+\node[appbox,text width=5.8cm] (labor) at (3.3,-3.4) {Available workers $\to$ schedules\\$\to$ paid and productive hours};
+\node[appbox,text width=6.0cm] (capacity) at (10.5,-3.4) {\textbf{Shared harvest capacity}\\$\bm \hsq _\hst ^{\hssfresh }+\bm \hsq _\hst ^{\hsslate }=\hsgamma (\bm \hsz _\hst ^\hsd +\bm \hsz _\hst ^\hsf )$};
+\draw[appflow] (labor) -- (capacity);
+\node[appnote,text width=14cm] (note459700) at (7,-4.6) {Guest productive hours $>0$ $\Rightarrow$ schedule all available domestic workers\\and assign at least their regular productive capacity.};
+\end{tikzpicture}
+\caption{Crop flows and shared harvest capacity}
+\label{fig:app_weekly_operations}
+\end{figure}
+
+\phantomsection
+\label{app:backlog-notation}
+\paragraph{Crop balance and harvest bounds.}
+See \hyperref[tab:backlog-timing]{Notations} for the backlog timing convention.
+\begin{subequations}
+\label{eq:balance}
+Closing backlog equals opening backlog plus newly ripe fruit, less fresh and late harvest.
+\begin{equation}
+\Derived{\hsB _\hst }=\hsB _{\hst -1}+\hsF _\hst -\bm \hsq _\hst ^{\hssfresh }-\bm \hsq _\hst ^{\hsslate },
+\qquad \forall \hst \in\hscT _\hsH .
+\label{eq:balance:1}
+\end{equation}
+
+Closing backlog must be nonnegative.
+\begin{equation}
+\Derived{\hsB _\hst }\ge0,
+\qquad \forall \hst \in\hscT _\hsH .
+\label{eq:balance:2}
+\end{equation}
+
+\end{subequations}
+\begin{subequations}
+\label{eq:harvestbounds}
+Fresh harvest must be nonnegative.
+\begin{equation}
+\bm \hsq _\hst ^{\hssfresh }\ge0,
+\qquad \forall \hst \in\hscT _\hsH .
+\label{eq:harvestbounds:1}
+\end{equation}
+
+Fresh harvest cannot exceed the quantity that ripens that week.
+\begin{equation}
+\bm \hsq _\hst ^{\hssfresh }\le \hsF _\hst ,
+\qquad \forall \hst \in\hscT _\hsH .
+\label{eq:harvestbounds:2}
+\end{equation}
+
+Late harvest must be nonnegative.
+\begin{equation}
+\bm \hsq _\hst ^{\hsslate }\ge0,
+\qquad \forall \hst \in\hscT _\hsH .
+\label{eq:harvestbounds:3}
+\end{equation}
+
+Late harvest cannot exceed the opening backlog.
+\begin{equation}
+\bm \hsq _\hst ^{\hsslate }\le \hsB _{\hst -1},
+\qquad \forall \hst \in\hscT _\hsH .
+\label{eq:harvestbounds:4}
+\end{equation}
+
+\end{subequations}
+
+\paragraph{Harvest boundaries.}
+New ripening is zero outside harvest. The baseline carries unharvested ripe fruit without physical spoilage during harvest. Section~\ref{app:spoilage_sensitivity} varies that assumption.
+
+\begin{subequations}
+\label{eq:backlog_boundaries}
+The first harvest week opens with zero backlog, and every preharvest week closes with zero backlog.
+\begin{equation}
+\hsB _{\hst _\hsH ^{\hssstart }-1}=0.
+\label{eq:backlog_boundaries:1}
+\end{equation}
+
+\begin{equation}
+\Derived{\hsB _\hst }=0,
+\qquad \hst \in\hscT ,\ \hst <\hst _\hsH ^{\hssstart }.
+\label{eq:backlog_boundaries:2}
+\end{equation}
+
+After harvest closes, backlog remains at its harvest-close value.
+\begin{equation}
+\Derived{\hsB _\hst }=\hsB _{\hst _\hsH ^{\hssend }},
+\qquad \hst \in\hscT ,\ \hst >\hst _\hsH ^{\hssend }.
+\label{eq:backlog_boundaries:3}
+\end{equation}
+
+\end{subequations}
+Operating decisions are zero outside harvest. Hiring orders follow the cutoff rules in Section~\ref{sec:contracts}.
+\begin{subequations}
+\label{eq:operating_boundaries}
+\begin{equation}
+\bm \hsq _\hst ^{\hssfresh }=0,
+\qquad \hst \in\hscT \setminus\hscT _\hsH .
+\label{eq:operating_boundaries:1}
+\end{equation}
+
+\begin{equation}
+\bm \hsq _\hst ^{\hsslate }=0,
+\qquad \hst \in\hscT \setminus\hscT _\hsH .
+\label{eq:operating_boundaries:2}
+\end{equation}
+
+\begin{equation}
+\bm \hssch _\hst ^\hsw =0,
+\qquad \hst \in\hscT \setminus\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:operating_boundaries:3}
+\end{equation}
+
+\begin{equation}
+\bm \hsh _\hst ^\hsw =0,
+\qquad \hst \in\hscT \setminus\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:operating_boundaries:4}
+\end{equation}
+
+\begin{equation}
+\bm \hso _\hst ^\hsw =0,
+\qquad \hst \in\hscT \setminus\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:operating_boundaries:5}
+\end{equation}
+
+\begin{equation}
+\bm \hsz _\hst ^\hsw =0,
+\qquad \hst \in\hscT \setminus\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:operating_boundaries:6}
+\end{equation}
+
+\begin{equation}
+\bm \hsu _\hst ^\hsf =0,
+\qquad \hst \in\hscT \setminus\hscT _\hsH .
+\label{eq:operating_boundaries:7}
+\end{equation}
+
+\end{subequations}
+
+
+\paragraph{Labor capacity and hours.}
+Both worker pools use the same per-worker limits for regular hours ($\hsell^\hsr>0$) and overtime ($\hsell^\hso\ge0$) and the same fixed productivity $\hsgamma>0$. Guest worker availability follows \eqref{eq:availability}; guest scheduling is bounded by \eqref{eq:contract_scheduling_bound}.
+Total harvest equals hourly productivity times the two pools’ combined productive hours.
+\begin{equation}
+\bm \hsq _\hst ^{\hssfresh }+\bm \hsq _\hst ^{\hsslate }=\hsgamma (\bm \hsz _\hst ^\hsd +\bm \hsz _\hst ^\hsf ),
+\qquad \forall \hst \in\hscT _\hsH .
+\label{eq:capacity}
+\end{equation}
+
+\begin{subequations}
+\label{eq:schedule}
+The scheduled domestic headcount must be nonnegative.
+\begin{equation}
+\bm \hssch _\hst ^\hsd \ge0,
+\qquad \forall \hst \in\hscT _\hsH .
+\label{eq:schedule:1}
+\end{equation}
+
+Scheduled domestic workers cannot exceed available domestic workers.
+\begin{equation}
+\bm \hssch _\hst ^\hsd \le \hsa _\hst ^\hsd ,
+\qquad \forall \hst \in\hscT _\hsH .
+\label{eq:schedule:2}
+\end{equation}
+
+Scheduled headcounts must be nonnegative integers in both pools.
+\begin{equation}
+\bm \hssch _\hst ^\hsw \in\hsbZp ,
+\qquad \forall \hst \in\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:schedule:5}
+\end{equation}
+
+\end{subequations}
+\begin{subequations}
+\label{eq:hours}
+Paid regular hours must be nonnegative in each pool.
+\begin{equation}
+\bm \hsh _\hst ^\hsw \ge0,
+\qquad \forall \hst \in\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:hours:1}
+\end{equation}
+
+Each pool’s paid regular hours cannot exceed its scheduled headcount times the per-worker regular-hour limit.
+\begin{equation}
+\bm \hsh _\hst ^\hsw \le\hsell ^\hsr \bm \hssch _\hst ^\hsw ,
+\qquad \forall \hst \in\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:hours:2}
+\end{equation}
+
+Overtime hours must be nonnegative in each pool.
+\begin{equation}
+\bm \hso _\hst ^\hsw \ge0,
+\qquad \forall \hst \in\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:hours:3}
+\end{equation}
+
+Each pool’s overtime hours cannot exceed its scheduled headcount times the per-worker overtime limit.
+\begin{equation}
+\bm \hso _\hst ^\hsw \le\hsell ^\hso \bm \hssch _\hst ^\hsw ,
+\qquad \forall \hst \in\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:hours:4}
+\end{equation}
+
+Productive hours must be nonnegative in each pool.
+\begin{equation}
+\bm \hsz _\hst ^\hsw \ge0,
+\qquad \forall \hst \in\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:hours:5}
+\end{equation}
+
+Each pool’s productive hours cannot exceed its combined paid regular and overtime hours.
+\begin{equation}
+\bm \hsz _\hst ^\hsw \le\bm \hsh _\hst ^\hsw +\bm \hso _\hst ^\hsw ,
+\qquad \forall \hst \in\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:hours:6}
+\end{equation}
+
+\end{subequations}
+
+\paragraph{Domestic priority.}
+The grower observes domestic worker availability before making the weekly decisions (Section~\ref{sec:information}). Finalized contracts that cover the week determine guest worker availability (Section~\ref{sec:contracts}). The preceding hours constraints translate the two pools' headcounts into harvest capacity. Under domestic priority, guest workers can perform productive harvest work only if the domestic pool's regular-hour capacity is used. Domestic overtime remains optional. The guest productive-use indicator activates this rule.
+
+\begin{subequations}
+\label{eq:priority1}
+Guest productive hours must be zero when the indicator is zero and cannot exceed the available guest pool’s combined regular and overtime capacity when the indicator is one.
+\begin{equation}
+\bm \hsz _\hst ^\hsf \le(\hsell^\hsr+\hsell^\hso)\hsa _\hst^\hsf(\hscH_\hst)\bm \hsu _\hst ^\hsf ,
+\qquad \forall \hst \in\hscT _\hsH .
+\label{eq:priority1:1}
+\end{equation}
+
+When the indicator is one, the grower must schedule all available domestic workers.
+\begin{equation}
+\bm \hssch _\hst ^\hsd \ge \hsa _\hst ^\hsd \bm \hsu _\hst ^\hsf ,
+\qquad \forall \hst \in\hscT _\hsH .
+\label{eq:priority1:2}
+\end{equation}
+
+\end{subequations}
+\begin{subequations}
+\label{eq:priority2}
+When the indicator is one, domestic productive hours must cover the full regular-hour capacity of the available domestic pool.
+\begin{equation}
+\bm \hsz _\hst ^\hsd \ge\hsell ^\hsr  \hsa _\hst ^\hsd \bm \hsu _\hst ^\hsf ,
+\qquad \forall \hst \in\hscT _\hsH .
+\label{eq:priority2:1}
+\end{equation}
+
+The indicator is binary and may be zero when guest productive hours are zero.
+\begin{equation}
+\bm \hsu _\hst ^\hsf \in\{0,1\},
+\qquad \forall \hst \in\hscT _\hsH .
+\label{eq:priority2:2}
+\end{equation}
+
+When the indicator is one, paid domestic regular hours must cover the available domestic pool’s full regular-hour capacity.
+\begin{equation}
+\bm\hsh_\hst^\hsd\ge\hsell^\hsr\hsa_\hst^\hsd\bm\hsu_\hst^\hsf,
+\qquad\forall\hst\in\hscT_\hsH.
+\label{eq:priority_regular_paid}
+\end{equation}
+
+
+\end{subequations}
+
+If ripe fruit requires fewer productive hours than domestic regular capacity, the priority constraints force the indicator to zero. The current bound uses active guest workers. The lookahead uses \eqref{eq:planpriority1:1} for future weeks.
+
+\subsection{Staffing and hiring commitments}
+\label{app:contents_heading_4}
+\label{sec:contracts}
+\label{app:regimes}
+
+We model two baseline regimes for hiring foreign guest workers, \textit{Benchmark} and \textit{Adaptive}. In both regimes, the grower chooses how many workers to hire per batch. \textit{Benchmark} fixes the number of batches, their start weeks, and their durations. Under \textit{Adaptive}, the grower also chooses how many batches to hire, when they start, and how long they last. Figure~\ref{fig:app_batch_windows} illustrates how this flexibility can bring worker availability into closer alignment with realized ripening than the fixed \textit{Benchmark} schedule.
+
+\begin{figure}[H]
+\centering
+\definecolor{appbwbatch}{rgb}{.14,.37,.35}%
+\definecolor{appbwlead}{rgb}{.61,.70,.69}%
+\newcommand{\AppBWPanel}[1]{%
+  \fill[gray!12] (5.5,-41) rectangle (11.5,32);
+  \draw[gray!60] (0.5,0) -- (11.5,0);
+  \draw[gray!60] (0.5,0) -- (0.5,32);
+  \foreach \y in {0,10,20,30} {\draw[gray!60] (0.5,\y) -- (0.3,\y) node[left,black] {\y};}
+  \draw[black,dashed,thick] (5,0)--(6,14)--(7,16)--(8,20)--(9,20)--(10,16)--(11,14);
+  \draw[red!65!black,densely dotted,very thick] (5,0)--(6,8)--(7,22)--(8,12)--(9,28)--(10,22)--(11,8);
+  \draw[gray!60] (0.5,-41) -- (11.5,-41);
+  \foreach \w in {1,...,11} {\draw[gray!60] (\w,-41) -- (\w,-42.5) node[below,black] {\w};}
+  \node at (6,-50) {Planning week};
+  \node[anchor=west,font=\sffamily\small] at (0.5,38) {#1};
+}%
+\newcommand{\AppBWBatch}[5]{%
+  \node[left] at (0.5,#1) {#2};
+  \draw[appbwlead,dashed,thick] (#3,#1) -- (#4-0.5,#1);
+  \draw[appbwbatch,line width=3.2pt] (#4-0.5,#1) -- (#5+0.5,#1);
+  \fill[appbwbatch] (#3,#1) circle (2.2pt);
+}%
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=0.58cm,y=0.075cm,font=\sffamily\scriptsize]
+  \AppBWPanel{a. \textsl{Benchmark}}
+  \node[rotate=90,font=\sffamily\tiny] at (-1.1,16) {Newly ripe trees};
+  \AppBWBatch{-10}{Batch 1}{2}{6}{11}
+  \AppBWBatch{-18}{Batch 2}{4}{8}{11}
+  \AppBWBatch{-26}{Batch 3}{6}{10}{11}
+  \begin{scope}[xshift=8.4cm]
+    \AppBWPanel{b. \textsl{Adaptive} (illustrative choices)}
+    \AppBWBatch{-10}{Batch 1}{3}{7}{8}
+    \AppBWBatch{-18}{Batch 2}{5}{9}{10}
+    \AppBWBatch{-26}{Batch 3}{5}{9}{11}
+    \AppBWBatch{-34}{Batch 4}{6}{10}{11}
+  \end{scope}
+  \draw[black,dashed,thick] (1,-60) -- (2.2,-60) node[right,black] {Initial ripening forecast};
+  \draw[red!65!black,densely dotted,very thick] (8,-60) -- (9.2,-60) node[right,black] {Realized ripening (one synthetic season)};
+  \fill[gray!12] (19.8,-62.5) rectangle (20.8,-57.5);
+  \node[right] at (20.8,-60) {Harvest weeks 6--11};
+  \fill[appbwbatch] (1.6,-68) circle (2.2pt);
+  \node[right] at (2.2,-68) {Hiring cutoff week};
+  \draw[appbwlead,dashed,thick] (8,-68) -- (9.2,-68) node[right,black] {Four-week hiring lead time};
+  \draw[appbwbatch,line width=3.2pt] (19.4,-68) -- (20.8,-68);
+  \node[right] at (20.8,-68) {Batch availability};
+\end{tikzpicture}%
+}
+\caption{Contract Flexibility under Benchmark and Adaptive Hiring}
+\label{fig:app_batch_windows}
+\end{figure}
+
+In Figure~\ref{fig:app_batch_windows}, the four-week lead time puts the cutoff for the first \textit{Benchmark} window (weeks 6--11) in week~2. In the \textit{Adaptive} example, the first batch instead covers weeks 7--8 and has a week~3 cutoff.
+
+\subsubsection{Contract windows and regime rules}
+
+\paragraph{Orders finalized before week 1.}
+\label{app:initial_order_validation}
+The initial record of foreign guest worker orders, $\hscH_1$, lists the orders the grower finalized before week~1, including orders for batches that start later. Their original contract dates and worker counts apply in every regime. We treat prior hiring charges as sunk and count any remaining support costs against the seasonal spending cap when it applies. With no prior orders, $\hscH_1=\varnothing$.
+For any inherited batch, we check $\hst_\hsk^{\hsscut}<1$, $\hst_\hsk^{\hssstart}=\hst_\hsk^{\hsscut}+\hst_\hsk^{\hsslead,\hssinit}$, integer dates with $\hst_\hsH^{\hssstart}\le\hst_\hsk^{\hssstart}\le\hst_\hsk^{\hssend}\le\hst_\hsH^{\hssend}$, inclusive duration within the model bounds, and integer headcount $1\le\hsn_\hsk\le\bar\hsn$. Its label must be unique and outside $\hscK'$.
+
+
+\paragraph{\textit{Benchmark} batch ordering.}
+For each \textit{Benchmark} batch $\hsk \in\hscK ^0$, the availability start week
+$\hst _\hsk ^{\hssstart ,0}$ and contract duration $\hst _\hsk ^{\hssdur ,0}$ are
+input parameters.
+\begin{subequations}
+\label{eq:benchmark_contract_timing}
+The \textit{Benchmark} contract ends after its input duration, counting the start week as the first week.
+\begin{equation}
+\hst _\hsk ^{\hssend ,0}=\hst _\hsk ^{\hssstart ,0}+\hst _\hsk ^{\hssdur ,0}-1,
+\qquad \forall \hsk \in\hscK ^0.
+\label{eq:benchmark_contract_timing:1}
+\end{equation}
+
+The \textit{Benchmark} hiring cutoff week precedes its input availability start by the hiring lead time.
+\begin{equation}
+\hst _\hsk ^{\hsscut ,0}=\hst _\hsk ^{\hssstart ,0}-\hst ^{\hsslead },
+\qquad \forall \hsk \in\hscK ^0.
+\label{eq:benchmark_contract_timing:2}
+\end{equation}
+
+\end{subequations}
+
+In its hiring cutoff week, every \textit{Benchmark} batch is hired.
+\begin{subequations}
+\label{eq:benchmark_batch_size_bounds}
+The \textit{Benchmark} window consists of its input start and calculated end week.
+\begin{equation}
+\hsj _\hsk ^0=(\hst _\hsk ^{\hssstart ,0},\hst _\hsk ^{\hssend ,0}),
+\qquad \forall \hsk \in\hscK ^0.
+\label{eq:benchmark_batch_size_bounds:1}
+\end{equation}
+
+Every \textit{Benchmark} batch uses its prescribed hiring contract window.
+\begin{equation}
+\bm \hsb _{\hsk  \hsj _\hsk ^0}=1,
+\qquad \forall \hsk \in\hscK ^0.
+\label{eq:benchmark_batch_size_bounds:2}
+\end{equation}
+
+The grower hires at least one worker in each \textit{Benchmark} batch.
+\begin{equation}
+\bm \hsn _{\hsk  \hsj _\hsk ^0}\ge1,
+\qquad \forall \hsk \in\hscK ^0.
+\label{eq:benchmark_batch_size_bounds:3}
+\end{equation}
+
+The grower keeps each \textit{Benchmark} batch within the batch-size cap.
+\begin{equation}
+\bm \hsn _{\hsk  \hsj _\hsk ^0}\le\bar \hsn ,
+\qquad \forall \hsk \in\hscK ^0.
+\label{eq:benchmark_batch_size_bounds:4}
+\end{equation}
+
+The grower orders a positive whole number of workers in each \textit{Benchmark} batch.
+\begin{equation}
+\bm \hsn _{\hsk  \hsj _\hsk ^0}\in\hsbZpp ,
+\qquad \forall \hsk \in\hscK ^0.
+\label{eq:benchmark_batch_size_bounds:5}
+\end{equation}
+
+Each \textit{Benchmark} contract must fit within the model's maximum duration. We cap that maximum at 43 weeks in every regime, the largest whole-week duration within the usual ten-month horizon for seasonal employment in the U.S. Department of Labor's H-2A guidance \citep{USDOLH2ASeasonalGuidance}.
+\begin{equation}
+\overline{\hst}^{\hssdur}\le 43,
+\qquad \hst_\hsk^{\hssdur,0}\le\overline{\hst}^{\hssdur}
+\quad \forall\,\hsk\in\hscK^0.
+\label{eq:benchmark_batch_size_bounds:6}
+\end{equation}
+
+\end{subequations}
+
+\paragraph{Candidate batches and permitted windows.}
+The catalog of candidate foreign guest worker batches $\hscK '$ contains the \textit{Benchmark} labels $\hscK ^0$ and excludes labels already in $\hscH _1$. The catalog size bounds how many batches the grower may order.
+
+A contract window $\hsj =(\hst _\hsj ^{\hssstart },\hst _\hsj ^{\hssend })$ determines
+its duration and hiring cutoff week.
+\begin{subequations}
+\label{eq:window_cutoff}
+A window's duration counts both its start and end weeks.
+\begin{equation}
+\hst _\hsj ^{\hssdur }=\hst _\hsj ^{\hssend }-\hst _\hsj ^{\hssstart }+1,
+\qquad \forall \hsk \in\hscK ',\ \hsj \in\hscA _\hsk ^{\hssord }.
+\label{eq:window_cutoff:1}
+\end{equation}
+
+The hiring lead time for new orders is fixed within each run and varies only across experiments. A window's hiring cutoff week is its availability start minus that lead time.
+\begin{equation}
+\hslambda _\hsj =\hst _\hsj ^{\hssstart }-\hst ^{\hsslead },
+\qquad \forall \hsk \in\hscK ',\ \hsj \in\hscA _\hsk ^{\hssord }.
+\label{eq:window_cutoff:2}
+\end{equation}
+
+\end{subequations}
+
+Before optimization, we generate calendar windows that start and end
+within harvest, satisfy the duration bounds, and have a hiring cutoff week in the
+planning calendar. The set of those windows is
+\begin{equation}
+\hscA _\hsk ^{\hssord }=\left\{
+  \hsj =(\hst _\hsj ^{\hssstart },\hst _\hsj ^{\hssend })\in\hsbZ ^2:
+  \begin{array}{l}
+    \hst _\hsH ^{\hssstart }\le \hst _\hsj ^{\hssstart }\le \hst _\hsj ^{\hssend }\le \hst _\hsH ^{\hssend },\\
+    \underline \hst ^{\hssdur }\le \hst _\hsj ^{\hssend }-\hst _\hsj ^{\hssstart }+1\le\overline \hst ^{\hssdur },\\
+    \hst _\hsj ^{\hssstart }-\hst ^{\hsslead }\in\hscT 
+  \end{array}
+\right\},\quad\forall \hsk \in\hscK '.
+\label{eq:windows}
+\end{equation}
+A batch is available in every week of its window, including both endpoints.
+
+For a runtime comparison, we can group unfinalized optional labels with identical remaining windows, cost and capacity parameters. Within such a group a relabeling leaves the physical plan unchanged. We test the optional symmetry constraint $\sum_\hsj\widetilde{\bm\hsb}_{\hst,\hsk\hsj}\le\sum_\hsj\widetilde{\bm\hsb}_{\hst,\hsk'\hsj}$ for consecutive group labels $\hsk<\hsk'$ which places used labels at the end of the group. This reduction preserves the set of physical plans. We verify the tie rule on physical orders before using it in a timed comparison.
+
+
+Table~\ref{tab:regimes} gives the allowed labels, required labels, and permitted windows for the two baseline regimes. Section~\ref{app:hiring_flexibility_scenarios} compares intermediate versions of Adaptive hiring.
+\begin{table}[H]
+\centering\small
+\caption{Baseline hiring regimes}
+\label{tab:regimes}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.29\textwidth} l l X@{}}
+\toprule
+\textbf{Regime} & \textbf{Allowed labels} & \textbf{Required labels} &
+\textbf{Permitted hiring contract windows $\hscA _\hsk ^\hsg $}\\
+\midrule
+\emph{Benchmark} & $\hscK ^0$ & $\hscK ^0$ & $\{\hsj _\hsk ^0\}$\\
+\emph{Adaptive} & $\hscK '$ & $\varnothing$ & $\hscA _\hsk ^{\hssord }$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Every supplied \textit{Benchmark} window passes the admissible-window filters.
+\begin{equation}
+\hsj _\hsk ^0\in\hscA _\hsk ^{\hssord },
+\qquad \forall \hsk \in\hscK ^0.
+\label{eq:benchmark_window_admissibility}
+\end{equation}
+
+
+
+\subsubsection{Weekly order eligibility and validation}
+Let
+$\hscK (\hscH _\hst ):=\{\hsk :(\hsk ,\hst _\hsk ^{\hsscut },\hst _\hsk ^{\hssstart },
+\hst _\hsk ^{\hssend },\hsn _\hsk )\in\hscH _\hst \}$ be the batch labels in the
+record of finalized foreign guest worker batch orders. The unfinalized batches exclude those labels.
+\begin{equation}
+\hscK _{\hst ,+}^\hsg =\hscK ^\hsg \setminus\hscK (\hscH _\hst ),
+\qquad \forall \hst \in\hscT .
+\label{eq:unfinalized_labels}
+\end{equation}
+
+
+For each unfinalized batch, retain permitted windows with cutoffs in the current week or later.
+\begin{equation}
+\hscA _{\hsk ,\hst }^{\hsg ,+}=\{\hsj \in\hscA _\hsk ^\hsg :\hslambda _\hsj \ge \hst \},
+\qquad \forall \hsk \in\hscK _{\hst ,+}^\hsg .
+\label{eq:remaining_windows}
+\end{equation}
+
+A window is open for finalization this week if its cutoff is this week.
+\begin{equation}
+\hscA _{\hsk ,\hst }^{\hsg ,\hssnow }=\{\hsj \in\hscA _\hsk ^\hsg :\hslambda _\hsj =\hst \},
+\qquad \forall \hsk \in\hscK _{\hst ,+}^\hsg .
+\label{eq:current_windows}
+\end{equation}
+
+
+An unfinalized batch is eligible this week if at least one of its permitted windows is open for finalization.
+\begin{equation}
+\hscK _\hst ^\hsg (\hscH _\hst )=\{\hsk \in\hscK _{\hst ,+}^\hsg :\hscA _{\hsk ,\hst }^{\hsg ,\hssnow }\ne\varnothing\},
+\qquad \forall \hst \in\hscT .
+\label{eq:eligible}
+\end{equation}
+
+
+\paragraph{Window selection and worker counts.}
+\begin{subequations}
+\label{eq:batch_use_requirement}
+Choose exactly one contract window over the season for each required batch.
+\begin{equation}
+\sum_{\hsj \in\hscA _\hsk ^\hsg }\bm \hsb _{\hsk \hsj }=1,
+\qquad \forall \hsk \in\hscR ^\hsg .
+\label{eq:batch_use_requirement:1}
+\end{equation}
+
+Choose at most one contract window over the season for each optional batch.
+\begin{equation}
+\sum_{\hsj \in\hscA _\hsk ^\hsg }\bm \hsb _{\hsk \hsj }\le1,
+\qquad \forall \hsk \in\hscK ^\hsg \setminus\hscR ^\hsg .
+\label{eq:batch_use_requirement:2}
+\end{equation}
+
+\end{subequations}
+
+\begin{subequations}
+\label{eq:implemented_order_size}
+A selected contract window requires at least one worker.
+\begin{equation}
+\bm \hsn _{\hsk \hsj }\ge\bm \hsb _{\hsk \hsj },
+\qquad \forall \hsk \in\hscK ^\hsg ,\ \hsj \in\hscA _\hsk ^\hsg .
+\label{eq:implemented_order_size:1}
+\end{equation}
+
+Unselected windows have zero workers, and selected windows are subject to the batch-size cap.
+\begin{equation}
+\bm \hsn _{\hsk \hsj }\le\bar \hsn \bm \hsb _{\hsk \hsj },
+\qquad \forall \hsk \in\hscK ^\hsg ,\ \hsj \in\hscA _\hsk ^\hsg .
+\label{eq:implemented_order_size:2}
+\end{equation}
+
+The window selection indicator is binary.
+\begin{equation}
+\bm \hsb _{\hsk \hsj }\in\{0,1\},
+\qquad \forall \hsk \in\hscK ^\hsg ,\ \hsj \in\hscA _\hsk ^\hsg .
+\label{eq:implemented_order_size:3}
+\end{equation}
+
+The number of workers in each order must be a nonnegative integer.
+\begin{equation}
+\bm \hsn _{\hsk \hsj }\in\hsbZp ,
+\qquad \forall \hsk \in\hscK ^\hsg ,\ \hsj \in\hscA _\hsk ^\hsg .
+\label{eq:implemented_order_size:4}
+\end{equation}
+
+\end{subequations}
+
+A \textit{Benchmark} batch must be placed at its prescribed cutoff. Under \textit{Adaptive}, all candidate batches are optional. A required batch with multiple possible windows, as in Section~\ref{app:hiring_flexibility_scenarios}, can be deferred while a later permitted cutoff remains.
+
+The grower selects at most one window per eligible batch among windows whose hiring cutoff week is the current week.
+\begin{equation}
+\sum_{\hsj \in\hscA _{\hsk ,\hst }^{\hsg ,\hssnow }}\bm \hsb _{\hsk \hsj }\le1,
+\qquad\forall \hsk \in\hscK _\hst ^\hsg (\hscH _\hst ),\quad \hst \in\hscT .
+\label{eq:current_window_packing}
+\end{equation}
+The grower must finalize a required foreign guest worker batch order in its last admissible hiring cutoff week if it remains open.
+\begin{equation}
+\sum_{\hsj \in\hscA _{\hsk ,\hst }^{\hsg ,\hssnow }}\bm \hsb _{\hsk \hsj }=1,
+\qquad \forall \hsk \in\hscR ^\hsg \cap\hscK _{\hst,+}^\hsg\text{ with }\hscA _{\hsk ,\hst }^{\hsg ,+}=\hscA _{\hsk ,\hst }^{\hsg ,\hssnow }.
+\label{eq:last_required_cutoff}
+\end{equation}
+
+
+
+
+An expired required batch makes \eqref{eq:last_required_cutoff} infeasible. Different labels may use the same window and cutoff. Each order has its own batch-size cap and fixed charge.
+
+\subsubsection{Finalized orders and worker availability}
+\paragraph{Binding commitments.}
+The selected window fixes the dates, and finalization fixes headcount. Existing commitments remain in force. Future planned orders remain provisional. For an unused label, the derived timing quantities below are zero.
+
+\begin{subequations}
+\label{eq:implemented_contract_timing}
+The implemented availability start follows from the selected hiring contract window.
+\begin{equation}
+\Derived{\hst _\hsk ^{\hssstart }}=\sum_{\hsj \in\hscA _\hsk ^\hsg }\hst _\hsj ^{\hssstart }\bm \hsb _{\hsk \hsj },
+\qquad \forall \hsk \in\hscK ^\hsg .
+\label{eq:implemented_contract_timing:1}
+\end{equation}
+
+The implemented contract end follows from the selected hiring contract window.
+\begin{equation}
+\Derived{\hst _\hsk ^{\hssend }}=\sum_{\hsj \in\hscA _\hsk ^\hsg }\hst _\hsj ^{\hssend }\bm \hsb _{\hsk \hsj },
+\qquad \forall \hsk \in\hscK ^\hsg .
+\label{eq:implemented_contract_timing:2}
+\end{equation}
+
+The implemented contract duration follows from the selected hiring contract window.
+\begin{equation}
+\Derived{\hst _\hsk ^{\hssdur }}=\sum_{\hsj \in\hscA _\hsk ^\hsg }\hst _\hsj ^{\hssdur }\bm \hsb _{\hsk \hsj },
+\qquad \forall \hsk \in\hscK ^\hsg .
+\label{eq:implemented_contract_timing:3}
+\end{equation}
+
+The implemented hiring cutoff week follows from the selected hiring contract window.
+\begin{equation}
+\Derived{\hst _\hsk ^{\hsscut }}=\sum_{\hsj \in\hscA _\hsk ^\hsg }\hslambda _\hsj \bm \hsb _{\hsk \hsj },
+\qquad \forall \hsk \in\hscK ^\hsg .
+\label{eq:implemented_contract_timing:4}
+\end{equation}
+
+\end{subequations}
+
+Append this week’s finalized orders to the record.
+\begin{equation}
+\Derived{\hscH _{\hst +1}}=\hscH _\hst \cup
+\left\{(\hsk ,\hst ,\hst _\hsj ^{\hssstart },\hst _\hsj ^{\hssend },\bm \hsn _{\hsk \hsj }):
+\begin{array}{l}\hsk \in\hscK _\hst ^\hsg (\hscH _\hst ),\\
+\hsj \in\hscA _{\hsk ,\hst }^{\hsg ,\hssnow },\ \bm \hsb _{\hsk \hsj }=1\end{array}\right\},
+\qquad \forall \hst \in\hscT .
+\label{eq:record}
+\end{equation}
+
+
+At the next week, an unfinalized candidate foreign guest worker batch retains only windows whose hiring cutoff weeks have not passed.
+\begin{equation}
+\hscA _{\hsk ,\hst +1}^{\hsg ,+}=\{\hsj \in\hscA _\hsk ^\hsg :\hslambda _\hsj \ge \hst +1\},
+\qquad \forall \hsk \in\hscK _{\hst +1,+}^\hsg .
+\label{eq:retained_future_windows}
+\end{equation}
+
+
+\begin{subequations}
+\label{eq:contract_current_totals}
+Summing this week's window selection indicators gives the number of foreign guest worker batch orders the grower finalizes.
+\begin{equation}
+\Derived{\hsN _\hst ^{\hssord ,\hsg }}=\sum_{\hsk \in\hscK _\hst ^\hsg (\hscH _\hst )}\sum_{\hsj \in\hscA _{\hsk ,\hst }^{\hsg ,\hssnow }}\bm \hsb _{\hsk \hsj },
+\qquad \forall \hst \in\hscT .
+\label{eq:contract_current_totals:1}
+\end{equation}
+
+Summing the headcounts on this week's foreign guest worker batch orders gives the number of workers hired.
+\begin{equation}
+\Derived{\hsN _\hst ^{\hssvisa ,\hsg }}=\sum_{\hsk \in\hscK _\hst ^\hsg (\hscH _\hst )}\sum_{\hsj \in\hscA _{\hsk ,\hst }^{\hsg ,\hssnow }}\bm \hsn _{\hsk \hsj },
+\qquad \forall \hst \in\hscT .
+\label{eq:contract_current_totals:2}
+\end{equation}
+
+\end{subequations}
+
+The order and worker totals enter the weekly outlay in Section~\ref{sec:accounts}.
+
+\paragraph{Available and scheduled workers.}
+Availability counts finalized contracts active in the current week, including both endpoints.
+\begin{equation}
+\Derived{\hsa _{\hst '}^\hsf }(\hscH _{\hst '})=
+\sum_{(\hsk ,\hst _\hsk ^{\hsscut },\hst _\hsk ^{\hssstart },\hst _\hsk ^{\hssend },\hsn _\hsk )\in\hscH _{\hst '}}
+\hsn _\hsk \Ind\{\hst _\hsk ^{\hssstart }\le \hst '\le \hst _\hsk ^{\hssend }\},
+\qquad \forall \hst '\in\hscT .
+\label{eq:availability}
+\end{equation}
+
+
+\begin{subequations}
+\label{eq:contract_scheduling_bound}
+The scheduled guest-worker count is nonnegative.
+\begin{equation}
+\bm \hssch _{\hst '}^\hsf \ge0,
+\qquad \forall \hst '\in\hscT .
+\label{eq:contract_scheduling_bound:1}
+\end{equation}
+
+Scheduled guest workers cannot exceed available guest workers.
+\begin{equation}
+\bm \hssch _{\hst '}^\hsf \le\Derived{\hsa _{\hst '}^\hsf }(\hscH _{\hst '}),
+\qquad \forall \hst '\in\hscT .
+\label{eq:contract_scheduling_bound:2}
+\end{equation}
+
+Scheduled guest headcounts must be nonnegative integers.
+\begin{equation}
+\bm \hssch _{\hst '}^\hsf \in\hsbZp ,
+\qquad \forall \hst '\in\hscT .
+\label{eq:contract_scheduling_bound:3}
+\end{equation}
+
+\end{subequations}
+
+\paragraph{Arrival after the hiring lead time.}
+A newly finalized batch starts supplying workers one hiring lead time after its hiring cutoff week.
+\begin{equation}
+\hst _\hsk ^{\hssstart }=\hst _\hsk ^{\hsscut }+\hst ^{\hsslead },
+\qquad \text{for every newly finalized batch }\hsk .
+\label{eq:arrival_timing}
+\end{equation}
+
+
+\begin{subequations}
+\label{eq:no_current_order_capacity}
+For a window eligible for a foreign guest worker batch order this week, the start week equals the current week plus the hiring lead time.
+\begin{equation}
+\hst _\hsj ^{\hssstart }=\hst +\hst ^{\hsslead },
+\qquad \forall \hsk \in\hscK _\hst ^\hsg (\hscH _\hst ),\ \hsj \in\hscA _{\hsk ,\hst }^{\hsg ,\hssnow }.
+\label{eq:no_current_order_capacity:1}
+\end{equation}
+
+With a positive hiring lead time, a foreign guest worker batch order finalized this week supplies workers in a later week.
+\begin{equation}
+\hst _\hsj ^{\hssstart }>\hst ,
+\qquad \forall \hsk \in\hscK _\hst ^\hsg (\hscH _\hst ),\ \hsj \in\hscA _{\hsk ,\hst }^{\hsg ,\hssnow }.
+\label{eq:no_current_order_capacity:2}
+\end{equation}
+
+\end{subequations}
+
+\paragraph{Baseline comparison.}
+Let $\hscF^\hsg$ be the feasible season-long hiring trajectories on the common $(\bm\hsb_{\hsk\hsj},\bm\hsn_{\hsk\hsj})$ coordinates, with excluded pairs set to zero. With the same inherited orders and shared constraints, every feasible \textit{Benchmark} trajectory is feasible under \textit{Adaptive}: $\hscF^0\subseteq\hscF^{\mathrm{A}}$.
+
+\subsection{Costs and seasonal profit}
+\label{app:contents_heading_6}
+\label{app:economics}
+\label{sec:accounts}
+\label{app:contract_costs}
+
+Figure~\ref{fig:app_cost_timing} shows when wages, contract support, and hiring charges enter the weekly ledger.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[appdiagram]
+\draw[appflow] (.5,.4) -- (14.5,.4);
+\draw[black!50] (2,.3) -- (2,.5) (7,.3) -- (7,.5) (13,.3) -- (13,.5);
+\node[appsmall,above] at (2,.5) {Hiring cutoff week};
+\node[appsmall,above] at (7,.5) {Contract starts};
+\node[appsmall,above] at (13,.5) {Contract ends};
+\draw[black!60,dashed] (2,.4) -- (2,-.3);
+\draw[blue!65!black,line width=2pt] (7,.4) -- (13,.4);
+\node[appbox,text width=3.6cm] (hire) at (2,-1.15) {\textbf{One-time hiring charges}\\Per batch and per worker};
+\node[appbox,text width=6.5cm] (support) at (10,-1.15) {\textbf{Recurring support}\\Each active contract week, even if not scheduled};
+\node[appbox,text width=6.5cm] (wages) at (10,-2.8) {\textbf{Wages}\\Regular and overtime hours actually paid};
+\node[appbox,text width=4.6cm] (weekly) at (3.2,-4.4) {\textbf{Weekly worker outlay}\\$\Derived{\hsO _\hst ^\hsg }$};
+\node[appaccent,text width=5.4cm] (allowance) at (10.5,-4.4) {\textbf{Remaining allowance}\\$\Derived{\hsm _{\hst +1}}=\hsm _\hst -\hsO _\hst ^\hsg $};
+\draw[appflow] (weekly) -- (allowance);
+\end{tikzpicture}
+\caption{Worker costs and the remaining expenditure allowance}
+\label{fig:app_cost_timing}
+\end{figure}
+
+\paragraph{Weekly contract support.}
+Support costs apply in every week a finalized contract is active, including weeks with no scheduled work. They cover housing and ongoing transportation plus an allowance for expected payments under the H-2A three-fourths guarantee \citep{USDOLH2AFactSheet}.
+
+\paragraph{Weekly outlay.}
+Both pools share the positive hourly wage $\hsr$. Contract support and hiring charges are nonnegative. Empty sums equal zero.
+Weekly outlay sums paid wages, support for active contracts, and hiring charges on newly finalized orders.
+\begin{equation}
+\Derived{\hsO _\hst ^\hsg }=\hsr \sum_{\hsw \in\{\hsd ,\hsf \}}(\bm \hsh _\hst ^\hsw +\hsalpha \bm \hso _\hst ^\hsw )
++\hsc ^\hssch \Derived{\hsa _\hst ^\hsf }(\hscH _\hst )+\hsc ^\hsf \Derived{\hsN _\hst ^{\hssord ,\hsg }}+\hsc ^\hsv \Derived{\hsN _\hst ^{\hssvisa ,\hsg }},
+\qquad \forall \hst \in\hscT .
+\label{eq:outlay}
+\end{equation}
+
+
+\paragraph{Seasonal expenditure allowance.}
+With an active cap $\bar \hsm\ge0$, total worker outlay across the planning calendar must stay within the cap. This includes preharvest hiring charges and remaining support on inherited contracts. Sales revenue and the terminal backlog charge enter contribution separately.
+\begin{equation}
+\sum_{\hst =1}^{\hst ^{\hssfinal }}\Derived{\hsO _\hst ^\hsg }\le\bar \hsm .
+\label{eq:seasoncap}
+\end{equation}
+
+We define the allowance balance for $\hst \in\{1,\ldots,\hst ^{\hssfinal }+1\}$. The terminal balance $\hsm _{\hst ^{\hssfinal }+1}$ is the unspent allowance after the final week's outlay; no further decision is made. \par \begin{subequations} \label{eq:budgetstate}
+The opening allowance equals the seasonal cap less all prior outlays.
+\begin{equation}
+\hsm _\hst =\bar \hsm -\sum_{\hst '=1}^{\hst -1}\hsO _{\hst '}^\hsg , \qquad \forall \hst \in\hscT \cup\{\hst ^{\hssfinal }+1\}.
+\label{eq:budgetstate:1}
+\end{equation}
+
+The allowance opens at the full seasonal cap in the first week.
+\begin{equation}
+\hsm _1=\bar \hsm .
+\label{eq:budgetstate:2}
+\end{equation}
+
+Subtract the current week’s outlay from its opening allowance to obtain the next balance.
+\begin{equation}
+\Derived{\hsm _{\hst +1}}=\hsm _\hst -\hsO _\hst ^\hsg ,
+\qquad \forall \hst \in\hscT .
+\label{eq:budgetstate:3}
+\end{equation}
+
+The remaining allowance must be nonnegative.
+\begin{equation}
+\Derived{\hsm _{\hst +1}}\ge0,
+\qquad \forall \hst \in\hscT .
+\label{eq:budgetstate:4}
+\end{equation}
+
+\end{subequations}
+
+This week's outlay cannot exceed the opening allowance.
+\begin{equation}
+\Derived{\hsO _\hst ^\hsg }\le \hsm _\hst ,
+\qquad \forall \hst \in\hscT .
+\label{eq:current_affordability}
+\end{equation}
+
+With an active cap, each week before the last must leave a reserve for outstanding contract support and the minimum cost of placing the remaining required orders.
+\begin{equation} \hsm _{\hst +1}\ \ge\ 
+\underbrace{\hsc ^\hssch \sum_{\hsu =\hst +1}^{\hst ^{\hssfinal }}\hsa _\hsu ^\hsf (\hscH _{\hst +1})}
+_{\text{remaining costs of finalized contracts}}
++
+\underbrace{\sum_{\hsk \in\hscR ^\hsg \cap\hscK _{\hst +1,+}^\hsg }
+\left(\hsc ^\hsf +\hsc ^\hsv +\hsc ^\hssch \min_{\hsj \in\hscA _{\hsk ,\hst +1}^{\hsg ,+}}\hst _\hsj ^{\hssdur }\right)}
+_{\text{minimum costs for remaining required batches}}. \label{eq:budget_reserve}\end{equation}
+The reserve prices one worker in the shortest remaining window for each required batch. If such a batch has no remaining window, continuation is infeasible. The lookahead funds its selected plan under \eqref{eq:plancap}.
+
+A zero cap permits zero covered outlay. Disabling the cap removes the associated inequalities.
+
+\paragraph{Realized seasonal profit.}
+Figure~\ref{fig:app_objective} shows how harvest revenue, outlay, and the harvest-close charge enter realized seasonal profit.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[appdiagram]
+\node[appbox,text width=3.1cm] (rev) at (1.7,0) {\textbf{Harvest revenue}\\Fresh $+$ late};
+\node[appbox,text width=3.1cm] (out) at (5.7,0) {\textbf{Subtract weekly outlay}\\Wages, support, hiring};
+\node[appbox,text width=3.1cm] (loss) at (9.7,0) {\textbf{Deduct loss at close}\\$\hsp ^{\hssloss }\hsB _{\hst _\hsH ^{\hssend }}$, once};
+\node[appbox,text width=3.1cm] (profit) at (13.7,0) {\textbf{Seasonal profit}\\$\sum_\hst  \hsC _\hst ^{\dagger,\hsg }$};
+\draw[appflow] (rev) -- (out);
+\draw[appflow] (out) -- (loss);
+\draw[appflow] (loss) -- (profit);
+
+
+
+\end{tikzpicture}
+\caption{From harvest revenue to realized seasonal profit}
+\label{fig:app_objective}
+\end{figure}
+
+Fresh harvest earns $\hsp^{\hssfresh}$ per tree equivalent. Backlog harvest earns $\hsp^{\hsslate}$ regardless of time in backlog, with $0\le\hsp^{\hsslate}\le\hsp^{\hssfresh}$.
+
+Weekly profit contribution equals fresh and late harvest revenue less weekly outlay.
+\begin{equation}
+\Derived{\hsC _\hst ^\hsg }=\hsp ^{\hssfresh }\bm \hsq _\hst ^{\hssfresh }+\hsp ^{\hsslate }\bm \hsq _\hst ^{\hsslate }-\Derived{\hsO _\hst ^\hsg },
+\qquad \forall \hst \in\hscT .
+\label{eq:contribution}
+\end{equation}
+
+At harvest close, deduct the charge on the closing backlog from weekly contribution. The per-unit charge $\hsp^{\hssloss}\ge0$ is incremental to forgone revenue.
+\begin{equation}
+\Derived{\hsC _\hst ^{\dagger,\hsg }}=\Derived{\hsC _\hst ^\hsg }-\Ind\{\hst =\hst _\hsH ^{\hssend }\}\hsp ^{\hssloss }\Derived{\hsB _\hst },
+\qquad \forall \hst \in\hscT .
+\label{eq:terminal}
+\end{equation}
+
+
+Realized seasonal profit sums the terminal-adjusted contributions. Section~\ref{app:policy_evaluation} defines expected profit across seasons.
+
+\ribbonsection[Policy Construction and Simulation]{Policy Construction and Simulation\hfill\notationbacklink{tab:notation:policies}}
+\label{app:contents_heading_8}
+\label{app:planning}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[appdiagram]
+\node[appbox,text width=4.1cm] (interface) at (2,0) {\textbf{Observed state}\\Current state in; action out};
+\node[appaccent,text width=5.3cm] (policy) at (8.1,0) {\textbf{Rolling-horizon policy}\\Plan through season end};
+\node[appbox,text width=4.0cm] (sim) at (13.8,0) {\textbf{\ref{app:simulator} Simulator}\\Apply action; reveal next week};
+\draw[appflow] (interface) -- (policy);
+\draw[appflow] (policy) -- (sim);
+\node[appnote,text width=14cm] at (8,-1.3) {The policy chooses decisions. The simulator applies the physical transition and generates outcomes.};
+\end{tikzpicture}
+\caption{Policy specification and its separate simulation loop}
+\label{fig:app_planning_map}
+\end{figure}
+
+Policy $\hspi$ maps the observed state $\hsS _\hst$ to this week's action $\bm \hsx _\hst$. The simulator applies that action using the physical model in Appendix~\ref{app:model} and the forecast releases in Section~\ref{sec:forecasts}.
+
+\subsection{Rolling-Horizon Policy}
+\label{app:contents_heading_10}
+\label{app:direct_lookahead}
+\label{app:rolling_lookahead}
+
+Each week, the rolling-horizon policy solves a deterministic mixed-integer linear program (MILP) from the current week through the final planning week. It uses current observations and the latest point forecasts and treats previously finalized contracts as binding. The policy implements the current week's operating decisions and finalizes selected orders due at that week's cutoff. Orders with later cutoffs remain provisional.
+
+\subsubsection{Inputs, planned quantities, and domains}
+\label{app:contents_heading_11}
+\label{sec:planninginputs}
+\label{app:planning_inputs}
+
+Figure~\ref{fig:app_planning_inputs} shows how the weekly solve uses observed and forecast inputs and distinguishes current commitments from future plans.
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[appdiagram]
+\node[appnote,anchor=west] at (.1,1.05) {\textbf{At the week-$\hst $ solve}};
+\node[appnote] at (5,1.05) {\textbf{Current week $\hst $}};
+\node[appnote] at (11.4,1.05) {\textbf{Future weeks $\hst ^{\prime}>\hst $}};
+\node[appnote,anchor=east] at (2,.0) {Crop and domestic pool};
+\node[appnote,anchor=east] at (2,-1.6) {Worker schedules};
+\node[appnote,anchor=east] at (2,-3.2) {Batch hiring};
+\node[appbox,text width=4.6cm] (obs) at (5,0) {Observed inputs\\$\hsF _\hst ,\ \hsa _\hst ^\hsd $};
+\node[appbox,text width=5.9cm] (fore) at (11.4,0) {Fixed forecast inputs\\$\widehat \hsF _{\hst ,\hst ^{\prime}},\ \widehat \hsa _{\hst ,\hst ^{\prime}}^\hsd $};\node[appbox,text width=4.6cm] (int) at (5,-1.6) {Integer headcounts\\Implemented now};\node[appquiet,text width=5.9cm] (relax) at (11.4,-1.6) {Continuous domestic schedules\\Integer foreign guest worker schedules};\node[appaccent,text width=4.6cm] (now) at (5,-3.2) {Hiring cutoff week equals $\hst $\\Finalize now};\node[appbox,text width=5.9cm] (future) at (11.4,-3.2) {Hiring cutoff week exceeds $\hst $\\Provisional; reconsider later};
+\node[appnote,text width=14cm] (note440810) at (8.1,-4.4) {Batch sizes stay integer and window choices stay binary throughout the plan.\\Previously finalized batches keep their dates and sizes.};
+\end{tikzpicture}
+\caption{Observed inputs and provisional future decisions}
+\label{fig:app_planning_inputs}
+\end{figure}
+
+The regime and model parameters are fixed during the solve. The current state supplies the opening backlog, finalized orders, and any remaining allowance.
+\begin{subequations}
+\label{eq:remaininglabels}
+The remaining calendar starts at the current decision week and ends at the final planning week.
+\begin{equation}
+\hsremainingweeks{\hst} =\{\hst ,\ldots,\hst ^{\hssfinal }\},
+\qquad \forall \hst \in\hscT .
+\label{eq:remaininglabels:1}
+\end{equation}
+
+The remaining batch labels exclude finalized orders, as in \eqref{eq:unfinalized_labels}.
+\begin{equation}
+\hscK _{\hst ,+}^\hsg =\hscK ^\hsg \setminus\hscK (\hscH _\hst ),
+\qquad \forall \hst \in\hscT .
+\label{eq:remaininglabels:2}
+\end{equation}
+
+\end{subequations}
+
+\begin{subequations}
+\label{eq:fixedinputs}
+This week's ripe-tree input equals observed new ripening.
+\begin{equation}
+\overline \hsF _{\hst ,\hst }=\hsF _\hst .
+\label{eq:fixedinputs:1}
+\end{equation}
+
+The ripe-tree input for a future week equals the latest forecast during harvest and is zero outside harvest.
+\begin{equation}
+\overline \hsF _{\hst ,\hst '}=
+\begin{cases}
+\widehat \hsF _{\hst ,\hst '}, & \hst '\in\hscT_\hsH,\\
+0, & \hst '\notin\hscT_\hsH,
+\end{cases}
+\qquad \forall \hst '\in\hsremainingweeks{\hst} ,\ \hst '>\hst .
+\label{eq:fixedinputs:2}
+\end{equation}
+
+This week's domestic availability input equals the observed headcount.
+\begin{equation}
+\overline \hsa _{\hst ,\hst }^\hsd =\hsa _\hst ^\hsd .
+\label{eq:fixedinputs:3}
+\end{equation}
+
+Domestic availability in each future harvest week equals the latest point forecast.
+\begin{equation}
+\overline \hsa _{\hst ,\hst '}^\hsd =\widehat \hsa _{\hst ,\hst '}^\hsd ,
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH ,\ \hst '>\hst .
+\label{eq:fixedinputs:4}
+\end{equation}
+
+\end{subequations}
+
+Observed new ripening is zero outside harvest by Section~\ref{sec:operations}. All inputs use information available when the week-$\hst$ solve begins and remain fixed for that solve.
+
+\paragraph{Planned batch orders.} For each unfinalized batch, the plan considers the remaining contract windows in \eqref{eq:remaining_windows}.
+\begin{subequations}
+\label{eq:activation}
+Each unfinalized required batch selects exactly one remaining hiring contract window in the plan.
+\begin{equation}
+\sum_{\hsj \in\hscA _{\hsk ,\hst }^{\hsg ,+}}\widetilde{\bm \hsb }_{\hst ,\hsk \hsj }=1,
+\qquad \forall \hsk \in\hscK _{\hst ,+}^\hsg \cap\hscR ^\hsg .
+\label{eq:activation:1}
+\end{equation}
+
+Each unfinalized optional batch selects at most one remaining hiring contract window in the plan.
+\begin{equation}
+\sum_{\hsj \in\hscA _{\hsk ,\hst }^{\hsg ,+}}\widetilde{\bm \hsb }_{\hst ,\hsk \hsj }\le1,
+\qquad \forall \hsk \in\hscK _{\hst ,+}^\hsg \setminus\hscR ^\hsg .
+\label{eq:activation:2}
+\end{equation}
+
+\end{subequations}
+
+If a batch has no remaining window, the plan is infeasible for a required batch and leaves an optional batch unused.
+
+\begin{subequations}
+\label{eq:size}
+A selected planned hiring contract window contains at least one worker.
+\begin{equation}
+\widetilde{\bm \hsn }_{\hst ,\hsk \hsj }\ge\widetilde{\bm \hsb }_{\hst ,\hsk \hsj },
+\qquad \forall \hsk \in\hscK _{\hst ,+}^\hsg ,\ \hsj \in\hscA _{\hsk ,\hst }^{\hsg ,+}.
+\label{eq:size:1}
+\end{equation}
+
+The planned headcount is zero for an unselected hiring contract window and respects the batch-size cap for a selected hiring contract window.
+\begin{equation}
+\widetilde{\bm \hsn }_{\hst ,\hsk \hsj }\le\bar \hsn \widetilde{\bm \hsb }_{\hst ,\hsk \hsj },
+\qquad \forall \hsk \in\hscK _{\hst ,+}^\hsg ,\ \hsj \in\hscA _{\hsk ,\hst }^{\hsg ,+}.
+\label{eq:size:2}
+\end{equation}
+
+Planned hiring contract window activation is binary.
+\begin{equation}
+\widetilde{\bm \hsb }_{\hst ,\hsk \hsj }\in\{0,1\},
+\qquad \forall \hsk \in\hscK _{\hst ,+}^\hsg ,\ \hsj \in\hscA _{\hsk ,\hst }^{\hsg ,+}.
+\label{eq:size:3}
+\end{equation}
+
+The planned batch headcount is a nonnegative integer.
+\begin{equation}
+\widetilde{\bm \hsn }_{\hst ,\hsk \hsj }\in\hsbZp ,
+\qquad \forall \hsk \in\hscK _{\hst ,+}^\hsg ,\ \hsj \in\hscA _{\hsk ,\hst }^{\hsg ,+}.
+\label{eq:size:4}
+\end{equation}
+
+\end{subequations}
+
+\begin{subequations}
+\label{eq:selected_timing}
+The planned availability start follows from the selected hiring contract window.
+\begin{equation}
+\Derived{\widetilde \hst _{\hst ,\hsk }^{\hssstart }}=\sum_{\hsj \in\hscA _{\hsk ,\hst }^{\hsg ,+}}\hst _\hsj ^{\hssstart }\widetilde{\bm \hsb }_{\hst ,\hsk \hsj },
+\qquad \forall \hsk \in\hscK _{\hst ,+}^\hsg .
+\label{eq:selected_timing:1}
+\end{equation}
+
+The planned contract end follows from the selected hiring contract window.
+\begin{equation}
+\Derived{\widetilde \hst _{\hst ,\hsk }^{\hssend }}=\sum_{\hsj \in\hscA _{\hsk ,\hst }^{\hsg ,+}}\hst _\hsj ^{\hssend }\widetilde{\bm \hsb }_{\hst ,\hsk \hsj },
+\qquad \forall \hsk \in\hscK _{\hst ,+}^\hsg .
+\label{eq:selected_timing:2}
+\end{equation}
+
+The planned contract duration follows from the selected hiring contract window.
+\begin{equation}
+\Derived{\widetilde \hst _{\hst ,\hsk }^{\hssdur }}=\sum_{\hsj \in\hscA _{\hsk ,\hst }^{\hsg ,+}}\hst _\hsj ^{\hssdur }\widetilde{\bm \hsb }_{\hst ,\hsk \hsj },
+\qquad \forall \hsk \in\hscK _{\hst ,+}^\hsg .
+\label{eq:selected_timing:3}
+\end{equation}
+
+The planned hiring cutoff week follows from the selected hiring contract window.
+\begin{equation}
+\Derived{\widetilde \hst _{\hst ,\hsk }^{\hsscut }}=\sum_{\hsj \in\hscA _{\hsk ,\hst }^{\hsg ,+}}\hslambda _\hsj \widetilde{\bm \hsb }_{\hst ,\hsk \hsj },
+\qquad \forall \hsk \in\hscK _{\hst ,+}^\hsg .
+\label{eq:selected_cutoff}
+\end{equation}
+
+\end{subequations}
+
+
+For an unused batch, zero in the timing expressions indicates that no window was selected.
+
+\paragraph{Schedule domains.} Future domestic schedules are continuous to accommodate fractional availability forecasts.
+\begin{subequations}
+\label{eq:plandomains}
+Current scheduled headcounts remain nonnegative integers.
+\begin{equation}
+\widetilde{\bm \hssch }_{\hst ,\hst }^\hsw \in\hsbZp ,
+\qquad \forall \hsw \in\{\hsd ,\hsf \}.
+\label{eq:plandomains:1}
+\end{equation}
+
+Future domestic schedules are nonnegative and may be fractional.
+\begin{equation}
+\widetilde{\bm \hssch }_{\hst ,\hst '}^\hsw \in\hsbRp ,
+\qquad \forall \hst '\in\hsremainingweeks{\hst} ,\ \hst '>\hst ,\ \hsw=\hsd .
+\label{eq:plandomains:2}
+\end{equation}
+
+Future foreign guest worker schedules are nonnegative integers.
+\begin{equation}
+\widetilde{\bm\hssch}_{\hst,\hst'}^\hsf\in\hsbZp,
+\qquad \hst'\in\hsremainingweeks{\hst},\quad\hst'>\hst .
+\label{eq:plandomains:guest}
+\end{equation}
+
+\end{subequations}
+
+\paragraph{Availability and hiring counts.} Inherited availability is fixed before the solve and counts workers in finalized contracts that cover the target week.
+\begin{equation}
+\hsa _{\hst ,\hst '}^{\hsf ,\hssold}=
+\sum_{(\hsk ,\hst _\hsk ^{\hsscut },\hst _\hsk ^{\hssstart },\hst _\hsk ^{\hssend },\hsn _\hsk )\in\hscH _\hst }
+\hsn _\hsk \Ind\{\hst _\hsk ^{\hssstart }\le \hst '\le \hst _\hsk ^{\hssend }\},
+\qquad \forall \hst '\in\hsremainingweeks{\hst} .
+\label{eq:oldavailability}
+\end{equation}
+
+
+Planned foreign guest worker availability adds the workers from planned contracts that cover the target week to inherited availability.
+\begin{equation}
+\Derived{\widetilde \hsa _{\hst ,\hst '}^\hsf }=\hsa _{\hst ,\hst '}^{\hsf ,\hssold}
++\sum_{\hsk \in\hscK _{\hst ,+}^\hsg }\sum_{\hsj \in\hscA _{\hsk ,\hst }^{\hsg ,+}}\widetilde{\bm \hsn }_{\hst ,\hsk \hsj }
+\Ind\{\hst _\hsj ^{\hssstart }\le \hst '\le \hst _\hsj ^{\hssend }\},
+\qquad \forall \hst '\in\hsremainingweeks{\hst} .
+\label{eq:planavailability}
+\end{equation}
+
+The plan counts selected contract windows in the week of their hiring cutoff for the per-batch charge.
+\begin{equation}
+\Derived{\widetilde \hsN _{\hst ,\hst '}^{\hssord ,\hsg }}=
+\sum_{\hsk \in\hscK _{\hst ,+}^\hsg }\sum_{\substack{\hsj \in\hscA _{\hsk ,\hst }^{\hsg ,+}:\hslambda _\hsj =\hst '}}\widetilde{\bm \hsb }_{\hst ,\hsk \hsj },
+\qquad \forall \hst '\in\hsremainingweeks{\hst} .
+\label{eq:planorders}
+\end{equation}
+
+The plan counts workers in those orders in the same week for the per-worker charge.
+\begin{equation}
+\Derived{\widetilde \hsN _{\hst ,\hst '}^{\hssvisa ,\hsg }}=
+\sum_{\hsk \in\hscK _{\hst ,+}^\hsg }\sum_{\substack{\hsj \in\hscA _{\hsk ,\hst }^{\hsg ,+}:\hslambda _\hsj =\hst '}}\widetilde{\bm \hsn }_{\hst ,\hsk \hsj },
+\qquad \forall \hst '\in\hsremainingweeks{\hst} .
+\label{eq:planworkers}
+\end{equation}
+
+
+\subsubsection{The remaining-season MILP}
+\label{app:contents_heading_12}
+\label{sec:milp}
+\label{app:planning_milp}
+
+Figure~\ref{fig:app_milp_architecture} shows how the remaining-season MILP uses the fixed inputs to choose operating schedules and batch orders.
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[appdiagram]
+\node[appbox,text width=3.7cm] (data) at (1.9,0) {\textbf{Inputs}\\Current observations and forecasts\\Backlog, finalized batches, allowance\\Regime and cost parameters};
+\node[appaccent,text width=5.7cm] (opt) at (7.6,0) {\textbf{Remaining-season MILP}\\Maximize forecast profit\\Contract windows and lead time\\Crop balance and labor capacity\\Domestic priority and expenditure};
+\node[appbox,text width=3.7cm] (plan) at (13.3,0) {\textbf{Selected plan}\\Harvest, schedules, and hours\\Batch windows and sizes\\Forecast objective and certificate};
+\draw[appflow] (data) -- (opt);
+\draw[appflow] (opt) -- (plan);
+\node[appnote,text width=14cm] (note200760) at (7.6,-2) {Forecasts remain fixed inside this solve. Future information is not revealed to the optimizer.};
+\end{tikzpicture}
+\caption{Inputs and outputs of the remaining-season MILP}
+\label{fig:app_milp_architecture}
+\end{figure}
+
+The plan starts with the known opening backlog.
+\begin{equation}
+\widetilde \hsB _{\hst ,\hst -1}=\hsB _{\hst -1},
+\qquad \forall \hst \in\hscT .
+\label{eq:planned_initial_backlog}
+\end{equation}
+
+
+\begin{subequations}
+\label{eq:planbalance}
+Planned closing backlog equals incoming backlog plus the week's ripe-tree input less planned fresh and late harvest.
+\begin{equation}
+\Derived{\widetilde \hsB _{\hst ,\hst '}}=\widetilde \hsB _{\hst ,\hst '-1}+\overline \hsF _{\hst ,\hst '}-\widetilde{\bm \hsq }_{\hst ,\hst '}^{\hssfresh }-\widetilde{\bm \hsq }_{\hst ,\hst '}^{\hsslate },
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH .
+\label{eq:planbalance:1}
+\end{equation}
+
+Planned closing backlog is nonnegative.
+\begin{equation}
+\Derived{\widetilde \hsB _{\hst ,\hst '}}\ge0,
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH .
+\label{eq:planbalance:2}
+\end{equation}
+
+\end{subequations}
+\begin{subequations}
+\label{eq:planbounds}
+Planned fresh harvest is nonnegative.
+\begin{equation}
+\widetilde{\bm \hsq }_{\hst ,\hst '}^{\hssfresh }\ge0,
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH .
+\label{eq:planbounds:1}
+\end{equation}
+
+Planned fresh harvest cannot exceed the target week's ripe-tree input.
+\begin{equation}
+\widetilde{\bm \hsq }_{\hst ,\hst '}^{\hssfresh }\le\overline \hsF _{\hst ,\hst '},
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH .
+\label{eq:planbounds:2}
+\end{equation}
+
+Planned late harvest is nonnegative.
+\begin{equation}
+\widetilde{\bm \hsq }_{\hst ,\hst '}^{\hsslate }\ge0,
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH .
+\label{eq:planbounds:3}
+\end{equation}
+
+Planned late harvest cannot exceed planned incoming backlog.
+\begin{equation}
+\widetilde{\bm \hsq }_{\hst ,\hst '}^{\hsslate }\le\widetilde \hsB _{\hst ,\hst '-1},
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH .
+\label{eq:planbounds:4}
+\end{equation}
+
+\end{subequations}
+Planned harvest equals productivity multiplied by planned productive hours.
+\begin{equation}
+\widetilde{\bm \hsq }_{\hst ,\hst '}^{\hssfresh }+\widetilde{\bm \hsq }_{\hst ,\hst '}^{\hsslate }=\hsgamma (\widetilde{\bm \hsz }_{\hst ,\hst '}^\hsd +\widetilde{\bm \hsz }_{\hst ,\hst '}^\hsf ),
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH .
+\label{eq:plancapacity}
+\end{equation}
+
+\begin{subequations}
+\label{eq:planschedules}
+The planned domestic schedule is nonnegative.
+\begin{equation}
+\widetilde{\bm \hssch }_{\hst ,\hst '}^\hsd \ge0,
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH .
+\label{eq:planschedules:1}
+\end{equation}
+
+The planned domestic schedule cannot exceed the fixed availability input for the target week.
+\begin{equation}
+\widetilde{\bm \hssch }_{\hst ,\hst '}^\hsd \le\overline \hsa _{\hst ,\hst '}^\hsd ,
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH .
+\label{eq:planschedules:2}
+\end{equation}
+
+The planned foreign guest worker schedule is nonnegative.
+\begin{equation}
+\widetilde{\bm \hssch }_{\hst ,\hst '}^\hsf \ge0,
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH .
+\label{eq:planschedules:3}
+\end{equation}
+
+The planned foreign guest worker schedule cannot exceed the pool's planned availability.
+\begin{equation}
+\widetilde{\bm \hssch }_{\hst ,\hst '}^\hsf \le\Derived{\widetilde \hsa _{\hst ,\hst '}^\hsf },
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH .
+\label{eq:planschedules:4}
+\end{equation}
+
+\end{subequations}
+
+\begin{subequations}
+\label{eq:planhours}
+Planned regular paid hours are nonnegative.
+\begin{equation}
+\widetilde{\bm \hsh }_{\hst ,\hst '}^\hsw \ge0,
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:planhours:1}
+\end{equation}
+
+Planned regular paid hours respect the regular-hour limit per scheduled worker.
+\begin{equation}
+\widetilde{\bm \hsh }_{\hst ,\hst '}^\hsw \le\hsell ^\hsr \widetilde{\bm \hssch }_{\hst ,\hst '}^\hsw ,
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:planhours:2}
+\end{equation}
+
+Planned overtime is nonnegative.
+\begin{equation}
+\widetilde{\bm \hso }_{\hst ,\hst '}^\hsw \ge0,
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:planhours:3}
+\end{equation}
+
+Planned overtime respects the overtime limit per scheduled worker.
+\begin{equation}
+\widetilde{\bm \hso }_{\hst ,\hst '}^\hsw \le\hsell ^\hso \widetilde{\bm \hssch }_{\hst ,\hst '}^\hsw ,
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:planhours:4}
+\end{equation}
+
+Planned productive hours are nonnegative.
+\begin{equation}
+\widetilde{\bm \hsz }_{\hst ,\hst '}^\hsw \ge0,
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:planhours:5}
+\end{equation}
+
+Planned productive hours cannot exceed the sum of regular paid and overtime hours.
+\begin{equation}
+\widetilde{\bm \hsz }_{\hst ,\hst '}^\hsw \le\widetilde{\bm \hsh }_{\hst ,\hst '}^\hsw +\widetilde{\bm \hso }_{\hst ,\hst '}^\hsw ,
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:planhours:6}
+\end{equation}
+
+\end{subequations}
+
+For each target week, we precompute $\overline\hsH^\hsf_{\hst,\hst'}$ by adding inherited active headcounts and the batch-size cap $\bar\hsn$ for each unfinalized batch with a remaining window that covers that week, then multiplying by $\hsell^\hsr+\hsell^\hso$.
+\begin{subequations}
+\label{eq:planpriority1}
+Planned foreign guest worker productive hours are zero when the guest-use indicator is off and bounded by the precomputed capacity when it is on.
+\begin{equation}
+\widetilde{\bm \hsz }_{\hst ,\hst '}^\hsf \le\overline \hsH ^\hsf_{\hst,\hst'} \widetilde{\bm \hsu }_{\hst ,\hst '}^\hsf ,
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH .
+\label{eq:planpriority1:1}
+\end{equation}
+
+When the guest-use indicator is on, the plan must schedule the full domestic pool given by the availability input.
+\begin{equation}
+\widetilde{\bm \hssch }_{\hst ,\hst '}^\hsd \ge\overline \hsa _{\hst ,\hst '}^\hsd \widetilde{\bm \hsu }_{\hst ,\hst '}^\hsf ,
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH .
+\label{eq:planpriority1:2}
+\end{equation}
+
+\end{subequations}
+\begin{subequations}
+\label{eq:planpriority2}
+When the guest-use indicator is on, domestic productive hours must cover the available domestic pool's regular capacity.
+\begin{equation}
+\widetilde{\bm \hsz }_{\hst ,\hst '}^\hsd \ge\hsell ^\hsr \overline \hsa _{\hst ,\hst '}^\hsd \widetilde{\bm \hsu }_{\hst ,\hst '}^\hsf ,
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH .
+\label{eq:planpriority2:1}
+\end{equation}
+
+The planned guest-use indicator is binary.
+\begin{equation}
+\widetilde{\bm \hsu }_{\hst ,\hst '}^\hsf \in\{0,1\},
+\qquad \forall \hst '\in\hsremainingweeks{\hst} \cap\hscT _\hsH .
+\label{eq:planpriority2:2}
+\end{equation}
+
+When the guest-use indicator is on, domestic regular paid hours must cover the available domestic pool's regular capacity.
+\begin{equation}
+\widetilde{\bm\hsh}_{\hst,\hst'}^\hsd\ge
+\hsell^\hsr\overline\hsa_{\hst,\hst'}^\hsd\widetilde{\bm\hsu}_{\hst,\hst'}^\hsf,
+\qquad \hst'\in\hsremainingweeks{\hst}\cap\hscT_\hsH .
+\label{eq:planpriority_regular_paid}
+\end{equation}
+
+
+\end{subequations}
+
+Outside the harvest window, the plan sets fresh and late harvest, both pools' schedules and hours, and the foreign guest worker productive-use indicator to zero.
+\begin{subequations}
+\label{eq:planned_operating_boundaries}
+\begin{equation}
+\widetilde{\bm \hsq }_{\hst ,\hst '}^{\hssfresh }=0,
+\qquad \hst '\in\hsremainingweeks{\hst} \setminus\hscT _\hsH .
+\label{eq:planned_operating_boundaries:1}
+\end{equation}
+
+\begin{equation}
+\widetilde{\bm \hsq }_{\hst ,\hst '}^{\hsslate }=0,
+\qquad \hst '\in\hsremainingweeks{\hst} \setminus\hscT _\hsH .
+\label{eq:planned_operating_boundaries:2}
+\end{equation}
+
+\begin{equation}
+\widetilde{\bm \hssch }_{\hst ,\hst '}^{\hsw }=0,
+\qquad \hst '\in\hsremainingweeks{\hst} \setminus\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:planned_operating_boundaries:3}
+\end{equation}
+
+\begin{equation}
+\widetilde{\bm \hsh }_{\hst ,\hst '}^{\hsw }=0,
+\qquad \hst '\in\hsremainingweeks{\hst} \setminus\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:planned_operating_boundaries:4}
+\end{equation}
+
+\begin{equation}
+\widetilde{\bm \hso }_{\hst ,\hst '}^{\hsw }=0,
+\qquad \hst '\in\hsremainingweeks{\hst} \setminus\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:planned_operating_boundaries:5}
+\end{equation}
+
+\begin{equation}
+\widetilde{\bm \hsz }_{\hst ,\hst '}^{\hsw }=0,
+\qquad \hst '\in\hsremainingweeks{\hst} \setminus\hscT _\hsH ,\ \hsw \in\{\hsd ,\hsf \}.
+\label{eq:planned_operating_boundaries:6}
+\end{equation}
+
+\begin{equation}
+\widetilde{\bm \hsu }_{\hst ,\hst '}^{\hsf }=0,
+\qquad \hst '\in\hsremainingweeks{\hst} \setminus\hscT _\hsH .
+\label{eq:planned_operating_boundaries:7}
+\end{equation}
+
+\end{subequations}
+\begin{subequations}
+\label{eq:planned_backlog_boundaries}
+Planned backlog is zero before harvest opens.
+\begin{equation}
+\Derived{\widetilde \hsB _{\hst ,\hst '}}=0,
+\qquad \hst '\in\hsremainingweeks{\hst} ,\ \hst '<\hst _\hsH ^{\hssstart }.
+\label{eq:planned_backlog_boundaries:1}
+\end{equation}
+
+After harvest closes, each planned closing backlog equals its preceding value.
+\begin{equation}
+\Derived{\widetilde \hsB _{\hst ,\hst '}}=\widetilde \hsB _{\hst ,\hst '-1},
+\qquad \hst '\in\hsremainingweeks{\hst} ,\ \hst '>\hst _\hsH ^{\hssend }.
+\label{eq:planned_backlog_boundaries:2}
+\end{equation}
+
+\end{subequations}
+Planned outlay adds planned wages, active-contract support, and hiring charges due in the target week.
+\begin{equation}
+\Derived{\widetilde \hsO _{\hst ,\hst '}^\hsg }=\hsr \sum_{\hsw \in\{\hsd ,\hsf \}}(\widetilde{\bm \hsh }_{\hst ,\hst '}^\hsw +\hsalpha \widetilde{\bm \hso }_{\hst ,\hst '}^\hsw )
++\hsc ^\hssch \Derived{\widetilde \hsa _{\hst ,\hst '}^\hsf }
++\hsc ^\hsf \Derived{\widetilde \hsN _{\hst ,\hst '}^{\hssord ,\hsg }}+\hsc ^\hsv \Derived{\widetilde \hsN _{\hst ,\hst '}^{\hssvisa ,\hsg }}
+,
+\qquad \forall \hst '\in\hsremainingweeks{\hst} .
+\label{eq:planoutlay}
+\end{equation}
+
+Planned contribution subtracts planned outlay and any harvest-close backlog charge from planned revenue.
+\begin{equation}
+\Derived{\widetilde \hsC _{\hst ,\hst '}^{\dagger,\hsg }}=\hsp ^{\hssfresh }\widetilde{\bm \hsq }_{\hst ,\hst '}^{\hssfresh }
++\hsp ^{\hsslate }\widetilde{\bm \hsq }_{\hst ,\hst '}^{\hsslate }
+-\Derived{\widetilde \hsO _{\hst ,\hst '}^\hsg }-\Ind\{\hst '=\hst _\hsH ^{\hssend }\}\hsp ^{\hssloss }\Derived{\widetilde \hsB _{\hst ,\hst '}}
+,
+\qquad \forall \hst '\in\hsremainingweeks{\hst} .
+\label{eq:plancontribution}
+\end{equation}
+
+
+When the cap is active, remaining planned outlays cannot exceed the allowance inherited at the current solve.
+\begin{equation}
+\sum_{\hst '\in\hsremainingweeks{\hst} }\Derived{\widetilde \hsO _{\hst ,\hst '}^\hsg }\le \hsm _\hst .
+\label{eq:plancap}
+\end{equation}
+
+
+The remaining allowance already reflects past outlays. The plan includes future support costs for finalized contracts and hiring costs for planned orders.
+
+The feasible set $\widetilde{\hscP}_\hst^\hsg(\hsS_\hst)$ contains plans that satisfy the hiring rules in Section~\ref{sec:contracts} and the constraints above. The objective maximizes total planned contribution over the remaining weeks.
+\begin{equation}
+\hsZ _\hst ^\hsg (\hsS _\hst )=\max_{\hsp \in\widetilde{\hscP }_\hst ^\hsg (\hsS _\hst )}\sum_{\hst '=\hst }^{\hst ^{\hssfinal }}\Derived{\widetilde \hsC _{\hst ,\hst '}^{\dagger,\hsg }}(\hsp ).
+\label{eq:milp}
+\end{equation}
+
+
+Section~\ref{app:solver_implementation} specifies plan selection, tie-breaking, and certification.
+
+\subsubsection{Current-week decisions and commitments}
+\label{app:contents_heading_13}
+\label{sec:implementation}
+\label{app:policy_implementation}
+
+Figure~\ref{fig:app_rolling_horizon} shows how the grower implements the current action and revises the rest of the plan at the next solve.
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[appdiagram]
+\node[appnote] at (3,.9) {$\hst $};
+\node[appnote] at (5,.9) {$\hst +1$};
+\node[appnote] at (7,.9) {$\hst +2$};
+\node[appnote] at (10,.9) {$\cdots$};
+\node[appnote] at (13,.9) {$\hst ^{\hssfinal }$};
+\node[appnote,anchor=east] at (1.6,0) {Solve in $\hst $};
+\node[appnote,anchor=east] at (1.6,-1.3) {Solve in $\hst +1$};
+\node[appnote,anchor=east] at (1.6,-2.6) {Solve in $\hst +2$};
+\fill[blue!10] (2,-.4) rectangle (4,.4);
+\draw[black!35] (2,-.4) rectangle (4,.4);
+\fill[black!3] (4,-.4) rectangle (14,.4);
+\draw[black!25] (4,-.4) rectangle (14,.4);
+\node[appsmall] at (3,0) {Implement};
+\node[appnote] at (9,0) {Future plan: provisional};
+\fill[blue!10] (4,-1.7) rectangle (6,-.9);
+\draw[black!35] (4,-1.7) rectangle (6,-.9);
+\fill[black!3] (6,-1.7) rectangle (14,-.9);
+\draw[black!25] (6,-1.7) rectangle (14,-.9);
+\node[appsmall] at (5,-1.3) {Implement};
+\node[appnote] at (10,-1.3) {Revised future plan};
+\fill[blue!10] (6,-3) rectangle (8,-2.2);
+\draw[black!35] (6,-3) rectangle (8,-2.2);
+\fill[black!3] (8,-3) rectangle (14,-2.2);
+\draw[black!25] (8,-3) rectangle (14,-2.2);
+\node[appsmall] at (7,-2.6) {Implement};
+\node[appnote] at (11,-2.6) {Revised future plan};
+\draw[appflow] (3,-.4) -- (3,-.65) -| (5,-.9);
+\draw[appflow] (5,-1.7) -- (5,-1.95) -| (7,-2.2);
+\node[appnote,text width=14cm] (note380800) at (8,-3.8) {Between solves, the grower observes new information and carries forward backlog, finalized batches, and the remaining allowance.\\Realized profit sums contributions from implemented actions.};
+\end{tikzpicture}
+\caption{Weekly implementation and rolling-horizon replanning}
+\label{fig:app_rolling_horizon}
+\end{figure}
+
+\begin{subequations}
+\label{eq:currentaction}
+The rolling-horizon policy obtains the action in \eqref{eq:action} by applying the current-action operator to the plan selected by \eqref{eq:lex_exact_selection}.
+\begin{equation}
+\hsX _\hst ^{\hssLA,\hsg }(\hsS _\hst ):=\CurrentAction\!\left(\hsp _\hst ^{\hsg ,*}(\hsS _\hst )\right),
+\qquad \forall \hst \in\hscT .
+\label{eq:currentaction:1}
+\end{equation}
+
+The extracted action is the selected plan's current-week decision vector.
+\begin{equation}
+\hsX _\hst ^{\hssLA,\hsg }(\hsS _\hst )=\widetilde{\bm \hsx }_{\hst ,\hst }^{\hsg ,*},
+\qquad \forall \hst \in\hscT .
+\label{eq:currentaction:2}
+\end{equation}
+
+The vector contains the current operating decisions and the order decisions for windows at the current cutoff.
+\[
+\begin{split}
+\widetilde{\bm\hsx}_{\hst,\hst}^{\hsg,*}=\bigl(&
+\widetilde{\bm\hsq}_{\hst,\hst}^{\hssfresh,*},
+\widetilde{\bm\hsq}_{\hst,\hst}^{\hsslate,*},
+\{\widetilde{\bm\hssch}_{\hst,\hst}^{\hsw,*},\widetilde{\bm\hsh}_{\hst,\hst}^{\hsw,*},
+\widetilde{\bm\hso}_{\hst,\hst}^{\hsw,*},\widetilde{\bm\hsz}_{\hst,\hst}^{\hsw,*}\}_{\hsw\in\{\hsd,\hsf\}},\\
+&\widetilde{\bm\hsu}_{\hst,\hst}^{\hsf,*},
+\{\widetilde{\bm\hsb}_{\hst,\hsk\hsj}^{*},\widetilde{\bm\hsn}_{\hst,\hsk\hsj}^{*}\}_{\hsk\in\hscK_\hst^\hsg(\hscH_\hst),\,\hsj\in\hscA_{\hsk,\hst}^{\hsg,\hssnow}}\bigr).
+\end{split}
+\]
+
+
+\end{subequations}
+
+\begin{subequations}
+\label{eq:current_order_extraction}
+The policy takes the window selection indicator from the selected plan only for windows whose hiring cutoff week is the current week.
+\begin{equation}
+\bm \hsb _{\hsk \hsj }=\widetilde{\bm \hsb }_{\hst ,\hsk \hsj }^{\,*},
+\qquad \forall \hsk \in\hscK _\hst ^\hsg (\hscH _\hst ),\ \hsj \in\hscA _{\hsk ,\hst }^{\hsg ,\hssnow }.
+\label{eq:current_order_extraction:1}
+\end{equation}
+
+The policy takes the headcount of each foreign guest worker batch order from the selected plan for those same windows.
+\begin{equation}
+\bm \hsn _{\hsk \hsj }=\widetilde{\bm \hsn }_{\hst ,\hsk \hsj }^{\,*},
+\qquad \forall \hsk \in\hscK _\hst ^\hsg (\hscH _\hst ),\ \hsj \in\hscA _{\hsk ,\hst }^{\hsg ,\hssnow }.
+\label{eq:current_order_extraction:2}
+\end{equation}
+
+\end{subequations}
+
+The common simulator checks the proposed action against the Section~\ref{app:control_problem} feasibility rules before implementing it and advancing the state. With an active cap, \eqref{eq:plancap} bounds all remaining planned outlays. At implementation, the simulator checks current affordability under \eqref{eq:current_affordability} and, if another week remains, the reserve under \eqref{eq:budget_reserve} using the proposed order record.
+
+\subsection{Common Simulator}
+\label{app:contents_heading_14}
+\label{app:simulator}
+
+Figure~\ref{fig:app_policy} shows how the simulator supplies the published state to the policy and receives a proposed action and diagnostics.
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[appdiagram]
+\node[appbox,text width=4.5cm] (sim) at (2.8,0) {\textbf{Simulator}\\State, transition, contribution\\Exogenous information};
+\node[appaccent,text width=4.5cm] (pol) at (11.8,0) {\textbf{Rolling-horizon policy}\\Choose the current action};
+\draw[appflow] (sim.north east) -- node[midway,above,appsmall] {Current state only} (pol.north west);
+\draw[appflow] (pol.south west) -- node[midway,below,appsmall] {Proposed action and diagnostics} (sim.south east);
+\node[appnote,text width=14cm] at (7.3,-1.7) {Future realized observations remain within the simulator until their publication week.};
+\end{tikzpicture}
+\caption{Interface between the rolling-horizon policy and simulator}
+\label{fig:app_policy}
+\end{figure}
+
+\subsubsection{Policy interface and action validation}
+\label{app:contents_heading_9}
+\label{sec:control}
+\label{app:control_problem}
+
+\ribbonsubsubsection*{\notationheadingtarget{app:notation:text-policies}{Policies}\hfill\notationbacklink{tab:notation:policy-interface}}
+Table~\ref{tab:policy_interface} specifies what crosses the policy--simulator boundary. Section~\ref{sec:information} defines the state and action.
+
+\begin{table}[H]
+\centering\small
+\caption{Inputs and outputs at the policy--simulator boundary}
+\label{tab:policy_interface}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{@{}p{.24\textwidth}X@{}}
+\toprule
+\textbf{Interface item} & \textbf{Specification}\\
+\midrule
+Published state $\hsS_\hst$ & Observations and releases available by the decision date, with the opening backlog, finalized orders, and allowance in \eqref{eq:state}.\\
+Proposed action $\bm\hsx_\hst$ & Current operations and orders due at the current cutoff, as defined in \eqref{eq:action}. The policy may return no action.\\
+Policy diagnostics & Policy status and, when applicable, solver status, certification, and provisional plans. The simulator records these separately from the physical state.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The common checker verifies the form, finiteness, and domains of the proposed action before applying three checks. Compare continuous residuals with the declared feasibility tolerance and verify normalized discrete decisions against their domains.
+\begin{enumerate}
+\setlength{\itemsep}{0pt}
+\item \textbf{Operations.} Apply the harvest, scheduling, hours, and domestic-priority rules in Section~\ref{sec:operations}. Use the opening order record to compute current foreign guest worker availability in \eqref{eq:availability}.
+\item \textbf{Hiring.} Check the current cutoff, window, size, and required-batch rules in Section~\ref{sec:contracts}. Form the proposed record using \eqref{eq:record}. Each still-required batch must retain an eligible future window under \eqref{eq:retained_future_windows}.
+\item \textbf{Allowance.} With an active cap, check current affordability under \eqref{eq:current_affordability} and, if another week remains, check the reserve under \eqref{eq:budget_reserve} using the proposed record.
+\end{enumerate}
+
+\begin{subequations}
+\label{eq:nonanticipative_action}
+The policy proposes this week's action using the published state.
+\begin{equation}
+\bm \hsx _\hst =\hsX _\hst ^{\hspi ,\hsg }(\hsS _\hst ),
+\qquad \forall \hst \in\hscT .
+\label{eq:nonanticipative_action:1}
+\end{equation}
+
+The simulator implements the proposed action only if it belongs to the current feasible action set.
+\begin{equation}
+\bm \hsx _\hst \in\hscX_\hst^\hsg(\hsS_\hst),
+\qquad \forall \hst \in\hscT .
+\label{eq:nonanticipative_action:2}
+\end{equation}
+\end{subequations}
+
+\noindent\textbf{Assumption 6 (Policy Feasibility).}
+\textit{An admissible policy in $\hsPi^\hsg$ satisfies the information and feasibility conditions almost surely.}
+
+\subsubsection{Weekly loop and stopped paths}
+\label{app:contents_heading_15}
+
+Use the same validated exogenous path within each matched comparison. Start each replication with fresh policy memory and the initialization in Section~\ref{sec:forecasts}. At each call the simulator publishes only information released by that week. Record the as-issued inputs, including domestic availability forecasts, the validated action, the realized transition, and policy and feasibility diagnostics.
+
+\begingroup
+\linespread{1}\selectfont
+\SetAlFnt{\small}
+\SetAlCapFnt{\small}
+\SetAlCapNameFnt{\small}
+\SetAlgoNlRelativeSize{-1}
+\SetAlgoSkip{medskip}
+\begin{algorithm}[H]
+\caption{Policy-independent weekly simulation}
+\label{alg:policy_evaluation}
+\DontPrintSemicolon
+\SetKwInOut{Input}{Input}
+\SetKwInOut{Output}{Output}
+\Input{Policy $\hspi$, regime $\hsg$, physical inputs, and a validated exogenous path.}
+\Output{Implemented trajectory, realized contributions, completion status, and diagnostics.}
+Initialize the policy for this replication and form $\hsS_1$ from the preseason releases, week-1 observations, and opening physical state\;
+\For{$\hst=1,\ldots,\hst^{\hssfinal}$}{
+  Give the policy $\hsS_\hst$ and obtain its proposed action and diagnostics\;
+  \If{the policy returns no action or the proposal fails validation against $\hscX_\hst^\hsg(\hsS_\hst)$}{
+    Record the failed week, reason, and diagnostics\;
+    \Return{the valid prefix and a stopped status with missing seasonal profit}\;
+  }
+  Apply the validated action and record the updated backlog, finalized orders, allowance, outlay, and contribution under Appendix~\ref{app:model}\;
+  \If{another planning week remains}{
+    Reveal $\hsW_{\hst+1}$ and form the next state using \eqref{eq:transition_state}\;
+  }
+}
+\Return{the completed trajectory and the sum of implemented contributions}\;
+\end{algorithm}
+\endgroup
+
+A rejected action leaves the order record, backlog, and ledger at their last valid values. Completion requires a valid implemented action in every planning week and all required orders finalized by their deadlines. The terminal backlog charge enters contribution once, in the harvest-close week, under \eqref{eq:terminal}. Section~\ref{app:code_diagnostics} gives the failed-week test, and Section~\ref{app:policy_evaluation} defines the reporting treatment for stopped paths.
+
+\subsection{Solver implementation}
+\label{app:solver_implementation}
+
+The rolling-horizon solver applies the sequence of minimization passes below to the planning MILP in Section~\ref{app:rolling_lookahead}. The run manifest records the code version and solver settings.
+
+\subsubsection{Tie-breaking order}
+
+\begin{subequations}
+\label{eq:tie_hierarchy}
+Planned profit sums contribution over all remaining weeks.
+\begin{equation}
+\hsprofitobjective(\hsp)=
+\sum_{\hst'\in\hsremainingweeks{\hst}}
+\Derived{\widetilde\hsC_{\hst,\hst'}^{\dagger,\hsg}}(\hsp).
+\label{eq:tie_profit}
+\end{equation}
+
+Paid worker-weeks equal total regular paid and overtime hours divided by the regular hours in one worker-week.
+\begin{equation}
+\hspaidobjective(\hsp)=
+\frac{1}{\hsell^\hsr}
+\sum_{\hst'\in\hsremainingweeks{\hst}}\sum_{\hsw\in\{\hsd,\hsf\}}
+\left(\widetilde{\bm\hsh}_{\hst,\hst'}^\hsw(\hsp)
++\widetilde{\bm\hso}_{\hst,\hst'}^\hsw(\hsp)\right).
+\label{eq:tie_staffing}
+\end{equation}
+
+New hires count workers in all remaining unfinalized batch orders.
+\begin{equation}
+\hsN(\hsp)=
+\sum_{\hsk\in\hscK_{\hst,+}^\hsg}\sum_{\hsj\in\hscA_{\hsk,\hst}^{\hsg,+}}
+\widetilde{\bm\hsn}_{\hst,\hsk\hsj}(\hsp).
+\label{eq:tie_hiring}
+\end{equation}
+\end{subequations}
+
+For an overtime-only input with zero regular hours, the runner uses paid hours directly.
+
+After the three aggregate objectives, use the following order for current-action coordinates. Within each order group, sort eligible batch--window pairs by batch label, start week, and end week. Within each pooled quantity, consider guest workers first.
+
+\begin{center}
+\small
+\begin{tabularx}{.93\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Order} & \textbf{Current-week priority}\\
+\midrule
+1 & Minimize the due window-selection indicators.\\
+2 & Minimize the due worker counts.\\
+3 & Maximize fresh harvest, then late harvest.\\
+4 & Minimize overtime, regular paid hours, productive hours, and scheduled headcounts in that order.\\
+5 & Minimize the guest productive-use indicator.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The operating tie-break vector uses the order in the table, with negative signs for the two harvest quantities.
+\begin{equation}
+\begin{aligned}
+\hsoperatingties_\hst(\hsp)=\big(&
+-\widetilde{\bm\hsq}_{\hst,\hst}^{\hssfresh},
+-\widetilde{\bm\hsq}_{\hst,\hst}^{\hsslate},
+(\widetilde{\bm\hso}_{\hst,\hst}^\hsw)_{\hsw=\hsf,\hsd},
+(\widetilde{\bm\hsh}_{\hst,\hst}^\hsw)_{\hsw=\hsf,\hsd},\\
+&
+(\widetilde{\bm\hsz}_{\hst,\hst}^\hsw)_{\hsw=\hsf,\hsd},
+(\widetilde{\bm\hssch}_{\hst,\hst}^\hsw)_{\hsw=\hsf,\hsd},
+\widetilde{\bm\hsu}_{\hst,\hst}^{\hsf}\big).
+\end{aligned}
+\label{eq:lex_weekly_order}
+\end{equation}
+
+The full coordinate vector places the due window indicators and worker counts before the operating tie-breaks.
+\begin{equation}
+\hstiecoordinates(\hsp)=\big(
+ (\widetilde{\bm\hsb}_{\hst,\hsi})_{\hsi\in\hseligiblepairs_\hst^\hsg},
+ (\widetilde{\bm\hsn}_{\hst,\hsi})_{\hsi\in\hseligiblepairs_\hst^\hsg},
+ \hsoperatingties_\hst(\hsp)\big).
+\label{eq:lex_full_order}
+\end{equation}
+
+Here $\hseligiblepairs_\hst^\hsg$ contains the ordered pairs due this week. The runner omits coordinates fixed by equal variable bounds. Let $\hstiecount$ count the remaining coordinates.
+
+The exact hierarchy maximizes profit, minimizes paid worker-weeks, minimizes new hires, and then resolves the current action coordinate by coordinate.
+\begin{equation}
+\hsp_\hst^{\hsg,*}(\hsS_\hst)\in
+\hsArgmin_{\hsp\in\widetilde{\hscP}_\hst^\hsg(\hsS_\hst)}^{\hsslex}
+\big(-\hsprofitobjective(\hsp),\hspaidobjective(\hsp),\hsN(\hsp),
+\hstiecoordinates_1(\hsp),\ldots,\hstiecoordinates_\hstiecount(\hsp)\big).
+\label{eq:lex_exact_selection}
+\end{equation}
+
+All exact minimizers give the same current action. The numerical passes use the protection margins below.
+
+\subsubsection{Numerical validation and certification}
+
+\paragraph{Plan validation.}
+The runner rounds the new incumbent's discrete coordinates if all are within the solver integrality tolerance of an integer. It then checks the saved vector and the new incumbent for finiteness, variable bounds, integer residuals, and every model row, including earlier protections. The maximum residual, evaluated in original units, must be within the declared validation tolerance. Of the vectors that pass, it retains the one with the best active objective and keeps the saved vector on an exact tie.
+
+\paragraph{Certification.}
+A previously validated vector within $10^{-9}$ of the objective lower bound computed from variable bounds certifies that priority without an optimizer call. Otherwise, the runner requires Gurobi's \texttt{OPTIMAL} status and a retained feasible plan. It records solver bounds and gaps when available. An integer-valued pass also checks the finite solver lower bound $\hssolverbound_\hssolverpass$ against the retained objective $\hssolvervalue_\hssolverpass$.
+
+For an integer priority solved by Gurobi, the guarded ceiling of the lower bound must reach the rounded retained objective.
+\begin{equation}
+\left\lceil\hssolverbound_\hssolverpass-10^{-6}\right\rceil
+\ge \operatorname{round}(\hssolvervalue_\hssolverpass).
+\label{eq:solver_integer_certificate}
+\end{equation}
+
+\paragraph{Protection of certified priorities.}
+A star denotes the objective evaluated on the retained vector at certification, with integer targets rounded. Each protection stays in force for subsequent passes. The runner adds these rows in their original units.
+
+Later passes keep planned profit at or above the certified value less its protection margin.
+\begin{equation}
+\hsprofitobjective(\hsp)\ge \hsprofitobjective^\star-\hsprofittolerance,
+\qquad \hssolverpass\ge2.
+\label{eq:lex_protect_profit}
+\end{equation}
+
+Later passes cap paid worker-weeks at the certified value plus its protection margin.
+\begin{equation}
+\hspaidobjective(\hsp)\le \hspaidobjective[,\star]+\hsvarepsilon_{\hsspaid},
+\qquad \hssolverpass\ge3.
+\label{eq:lex_protect_staffing}
+\end{equation}
+
+Later passes fix the number of new hires at its certified target.
+\begin{equation}
+\hsN(\hsp)=\hsN^\star,
+\qquad \hssolverpass\ge4.
+\label{eq:lex_protect_hiring}
+\end{equation}
+
+After a continuous coordinate is certified, later passes cap its signed value at the certified value plus its protection margin.
+\begin{equation}
+\hstiecoordinates_\hssolvercoord(\hsp)
+\le \hstiecoordinates_\hssolvercoord^\star+\hsvarepsilon_\hssolvercoord,
+\qquad \hssolverpass>3+\hssolvercoord .
+\label{eq:lex_protect_continuous}
+\end{equation}
+
+After a discrete coordinate is certified, later passes fix it at its certified target.
+\begin{equation}
+\hstiecoordinates_\hssolvercoord(\hsp)=\hstiecoordinates_\hssolvercoord^\star,
+\qquad \hssolverpass>3+\hssolvercoord .
+\label{eq:lex_protect_integer}
+\end{equation}
+
+The table gives the runner defaults. The run configuration specifies the values used in each experiment.
+
+\begin{center}
+\small
+\begin{tabularx}{.93\linewidth}{@{}l l X@{}}
+\toprule
+\textbf{Setting} & \textbf{Default} & \textbf{Application}\\
+\midrule
+Weekly time budget & 30 s & Elapsed time starting before model construction.\\
+Gurobi feasibility and integrality tolerances & $10^{-7}$ each & Solver row feasibility and integrality. The integrality setting also governs rounding.\\
+Validation tolerance & $10^{-5}$ & Rows, variable bounds, and integer residuals of candidate vectors.\\
+Gurobi relative and absolute MIP gaps & $0$ and $10^{-8}$ & Solver termination settings.\\
+Profit protection & $10^{-4}$ & Contribution units in \eqref{eq:lex_protect_profit}.\\
+Paid-worker-week protection & $10^{-6}$ & Units of the paid-hours objective in \eqref{eq:lex_protect_staffing}.\\
+Continuous coordinate protection & $10^{-6}$ & Native units of each signed coordinate in \eqref{eq:lex_protect_continuous}.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsubsection{Weekly time budget and returned action}
+
+Algorithm~\ref{alg:direct_lookahead} shows one call. It starts with an empty saved-plan slot. Within the call, the runner uses its retained plan as a start for later optimizer passes. A timeout can leave a usable incumbent from the current weekly solve. The common simulator separately checks the returned action before implementation under Section~\ref{app:simulator}.
+
+\begingroup
+\linespread{1}\selectfont
+\SetAlFnt{\small}
+\SetAlCapFnt{\small}
+\SetAlCapNameFnt{\small\bfseries}
+\SetAlgoNlRelativeSize{-1}
+\SetAlgoSkip{medskip}
+\begin{algorithm}[H]
+\caption{One weekly call to the optimization-based staffing policy}
+\label{alg:direct_lookahead}
+\DontPrintSemicolon
+\SetKwInOut{Input}{Input}
+\SetKwInOut{Output}{Output}
+\Input{Current state, regime, model inputs, and solver settings.}
+\Output{Proposed current action or no action, with solve diagnostics.}
+Start the clock and build the weekly model from the current state\;
+Set the saved plan to empty and the last certified priority to zero\;
+\For{each priority in \eqref{eq:lex_exact_selection}}{
+  \If{the weekly time budget is exhausted}{\textbf{break}\;}
+  \If{the saved plan is absent or its objective fails the bound-attainment check}{
+    Solve with the earlier protections and the saved plan as a start if available, using the remaining time with a minimum limit of 1 ms\;
+    Validate the available plans and retain the best for this priority\;
+  }
+  Record the pass status, retained objective, available bound and gap, time, protection margin, and validation residual\;
+  \If{the priority is uncertified}{\textbf{break}\;}
+  Protect the certified objective and advance the last certified priority\;
+}
+\If{the saved plan is absent or fails final validation}{\Return{no action and diagnostics}\;}
+Extract the current operating decisions and orders due now as in Section~\ref{app:policy_implementation}\;
+\Return{the proposed action and diagnostics, including the last certified priority}\;
+\end{algorithm}
+\endgroup
+
+Report a feasible return after interruption with its certification level. Use the recorded solver status to distinguish a time-limited call from certified infeasibility.
+
+\section{Implementation Tests and Validation}
+\label{app:implementation_validation}
+
+\subsection{Diagnostic Tests for Model Validation}
+\label{app:code_diagnostics}
+
+Table~\ref{tab:d1_executable_checks} maps the single-block, single-pass implementation checks to the assertions that determine whether they pass. The validation dashboard, generated by \nolinkurl{study/validation_dashboard.py}, records the result for each case and lists its exact pytest test IDs, including parameterized variants. Discrete values and statuses are checked exactly. Numeric tolerances are absolute where shown. \emph{Default} denotes pytest's default approximate comparison.
+
+\subsubsection{Worked examples}
+
+\paragraph{Case 1. Fresh harvest and backlog.}
+Eight tree equivalents ripen in week~3 and none ripen in week~4. One domestic worker can harvest four tree equivalents per week. Under \textit{Adaptive}, a guest hire costs 100 per worker and the policy hires zero. It harvests four tree equivalents fresh at 10 each in week~3, carries four into backlog, and harvests those four late at 8 each in week~4. Eight paid hours at one per hour give seasonal profit of $4(10)+4(8)-8=64$.
+
+\paragraph{Case 13. Failed week preserves the valid prefix.}
+Three tree equivalents ripen per week. Under \textit{Benchmark}, two required one-worker contracts have cutoffs in weeks~1 and~2 and start one week later. With an opening allowance of 1,000, the scripted week-1 action harvests two tree equivalents and finalizes the first order. Wages of 2 and hiring charges of 3 leave an allowance of 995, a partial profit of $2(10)-5=15$, and one tree equivalent in backlog. In week~2, the policy either proposes four fresh units and the second order or returns no action. In both variants the simulator stops in week~2, retains only the first week's crop and spending updates and its finalized order, and records full-season profit as missing.
+
+Executable fixture files are M (\nolinkurl{tests/test_model.py}), C (\nolinkurl{tests/test_model_cases.py}), and R (\nolinkurl{tests/test_reviewed_appendix.py}).
+
+\begingroup
+\footnotesize
+\linespread{1}\selectfont
+\setlength{\tabcolsep}{4pt}
+\setlength{\parskip}{0pt}
+\renewcommand{\arraystretch}{1.14}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.17\textwidth}
+                    >{\raggedright\arraybackslash}p{.34\textwidth}
+                    >{\raggedright\arraybackslash}p{.29\textwidth}
+                    >{\raggedright\arraybackslash}p{.14\textwidth}@{}}
+\caption{Executable implementation checks and pass criteria}
+\label{tab:d1_executable_checks}\\
+\toprule
+\textbf{Case} & \textbf{Executable fixture} & \textbf{Expected result} & \textbf{Tolerance} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Case} & \textbf{Executable fixture} & \textbf{Expected result} & \textbf{Tolerance} \\
+\midrule
+\endhead
+\midrule
+\endfoot
+\bottomrule
+\endlastfoot
+1. Fresh harvest and backlog &
+\nolinkurl{test_unpicked_fresh_trees_become_next_weeks_late_harvest}\,(C) &
+Harvest 4 fresh in week 3, carry backlog 4, harvest 4 late in week 4, and earn 64. &
+0.001 \\
+\addlinespace[.25em]
+2. Zero capacity and terminal charge &
+\nolinkurl{test_no_capacity_means_no_activity_and_one_lost_crop_charge}\,(R) &
+Harvest zero, end with backlog 9, and incur one charge of 27 at harvest close. &
+Exact \\
+\addlinespace[.25em]
+3. Required and optional orders &
+\nolinkurl{test_zero_crop_required_vs_optional}\,(M) &
+With zero crop, Benchmark hires one worker and Adaptive hires zero. &
+Exact \\
+\addlinespace[.25em]
+4. Schedule domains &
+\nolinkurl{test_only_future_domestic_schedules_are_relaxed[nominal]}\,(M) &
+Only future domestic schedules may be fractional in the rolling-horizon plan. &
+Exact \\
+\addlinespace[.25em]
+5. Hiring lead time &
+\nolinkurl{test_new_order_cannot_harvest_before_its_arrival}\,(C) &
+Finalize in week 3, carry backlog 8 before arrival, and harvest 4 late in each of weeks 4 and 5. Profit is 55. &
+0.001, default\par (backlog) \\
+\addlinespace[.25em]
+6. Overlapping inherited contracts &
+\nolinkurl{test_overlapping_binding_contracts_add_capacity_without_repeat_hiring_charges}\,(C) &
+Count two available guest workers and 4 in weekly support with zero new hiring charges. Profit is 136. &
+0.001 (profit) \\
+\addlinespace[.25em]
+7. Enumerated Benchmark reference &
+\nolinkurl{test_benchmark_matches_independent_enumeration}\,(C) &
+Match the unique order sizes $(1,2)$ from independent enumeration and earn 343. &
+0.001 (profit) \\
+\addlinespace[.25em]
+8. Forecast update between cutoffs &
+\nolinkurl{test_two_cutoffs_allow_second_order_to_respond_but_keep_first_order_binding}\,(C) &
+Keep the first order at one worker on both paths. Order one versus two at the second cutoff. Profits are 142 and 213. &
+0.001 (profit) \\
+\addlinespace[.25em]
+9. Reserve and carried allowance &
+\nolinkurl{test_reserve_rejects_spending_needed_for_required_future_order}\,(R)\par \nolinkurl{test_one_allowance_is_carried_across_weeks_without_reset}\,(C) &
+Reject unaffordable continuation with reserve residual 4. In the carryover case, open the last week with allowance 2 and earn 50. &
+Exact (reserve)\par 0.001 (carryover) \\
+\addlinespace[.25em]
+10. Interruption after a certified priority &
+\nolinkurl{test_secondary_timeout_preserves_profit_and_stops}\,(M) &
+Retain a feasible vector with protected profit and certify only the first priority, with or without a second-pass incumbent. &
+Profit protection\par $+10^{-6}$\par $10^{-5}$ feasibility \\
+\addlinespace[.25em]
+11. Last required hiring cutoff &
+\nolinkurl{test_required_last_cutoff_cannot_be_skipped}\,(R) &
+Reject an action that skips an unfinalized required batch at its last cutoff. &
+Exact \\
+\addlinespace[.25em]
+12. Budget expires before the first pass &
+\nolinkurl{test_timeout_without_incumbent}\,(M) &
+Return no plan and record an incomplete priority hierarchy. &
+Exact \\
+\addlinespace[.25em]
+13. Failed week preserves the valid prefix &
+\nolinkurl{test_failed_week_preserves_the_implemented_prefix}\,(M) &
+Stop in week 2. Keep one order, backlog 1, outlay 5, allowance 995, and partial profit 15. Full-season profit is missing. &
+Exact, default\par (ledger values) \\
+\addlinespace[.25em]
+14. Domestic regular paid hours &
+\nolinkurl{test_action_checker_requires_domestic_regular_pay_with_guest_work}\,(M)\par \nolinkurl{test_gurobi_rejects_forced_illegal_operations}\,(C) &
+Reject overtime-only coverage with guest productive work in both the action checker and the MILP. &
+Exact \\
+\addlinespace[.25em]
+15. Paid-hours objective and current tie-break &
+\nolinkurl{test_reviewed_tie_coordinates_use_due_orders_then_current_operations}\,(R)\par \nolinkurl{test_second_priority_minimizes_paid_worker_weeks}\,(R) &
+Match the current-week tie-break order and hand-calculated paid-hour objectives in the rolling-horizon fixtures, including the overtime-only case. &
+Exact, 0.00002\par (paid hours) \\
+\end{longtable}
+\endgroup
+
+\section{Experimental Design and Policy Evaluation}
+\label{app:experimental_design}
+
+\subsection{Main Hiring Regime Comparison}
+\label{app:main_policy_comparisons}
+
+Run the rolling-horizon policy under \textit{Benchmark} and \textit{Adaptive} on each supplied single-block, single-pass season. Match the opening state, realized ripening and domestic availability, dated forecasts, and solver settings. Compare seasonal profit, unharvested crop at harvest close, guest workers hired, and guest-worker contract costs. Section~\ref{app:hiring_flexibility_scenarios} covers intermediate hiring regimes.
+
+Record the input version, season IDs, solver settings, and code version before evaluation. Apply the solver and tie-break rules in Section~\ref{app:solver_implementation}.
+
+\subsection{Forecast Updates}
+\label{app:policy_ablations}
+
+Compare rolling horizon with weekly ripening forecast releases to the same policy using the week-0 ripening forecast for all remaining target weeks. Keep weekly replanning, current ripening and labor observations, and the domestic availability forecasts. Use identical realized paths and settings in both runs.
+
+\ribbonsubsection[Evaluations]{Evaluations\hfill\notationbacklink{tab:notation:evaluations}}
+\label{app:objective}
+\label{app:policy_evaluation}
+
+Policy value is expected seasonal profit from implemented actions, conditional on the initial state.
+\begin{equation}
+\hsJ ^{\hspi ,\hsg }(\hsS _1)=\E^\hspi \!\left[
+\sum_{\hst =1}^{\hst ^{\hssfinal }}\Derived{\hsC _\hst ^{\dagger,\hsg }}(\hsS _\hst ,\hsX _\hst ^{\hspi ,\hsg }(\hsS _\hst ))\,\middle|\,\hsS _1\right],
+\qquad \forall\hspi \in\hsPi ^\hsg .
+\label{eq:policyvalue}
+\end{equation}
+For evaluation across initial states, average the conditional value over the declared distribution $\hsmu _1$.
+\begin{equation}
+\overline \hsJ ^{\hspi ,\hsg }=\E_{\hsS _1\sim\hsmu _1}\!\left[\hsJ ^{\hspi ,\hsg }(\hsS _1)\right],
+\qquad \forall\hspi \in\hsPi ^\hsg .
+\label{eq:initial_state_averaged_value}
+\end{equation}
+State whether each result conditions on a fixed initial state or averages across initial states.
+
+\paragraph{Matched outcomes.}
+For each configuration set $\hscomparisonconfigs$, let $\hscompletedpaths_{\hscomparisonconfigs}$ contain the attempted path IDs on which every configuration implements valid actions through the final planning week. For a completed season, let $\hsrealizedprofit_{\hsseasonpath}(\hspi,\hsg)=\sum_{\hst\in\hscT}\hsC_\hst^{\dagger,\hsg}$ denote realized profit. For a pair $\hscomparisonconfigs=\{(\hspi,\hsg),(\hspi',\hsg')\}$, estimate the mean paired profit gain as
+\[
+\frac{1}{\lvert\hscompletedpaths_{\hscomparisonconfigs}\rvert}
+\sum_{\hsseasonpath\in\hscompletedpaths_{\hscomparisonconfigs}}
+\bigl(\hsrealizedprofit_{\hsseasonpath}(\hspi,\hsg)-\hsrealizedprofit_{\hsseasonpath}(\hspi',\hsg')\bigr).
+\]
+Use the same jointly completed paths to compare unharvested crop at harvest close, guest workers hired, and guest-worker contract costs.
+
+\paragraph{Stopped paths and solver status.}
+For each comparison report attempted and jointly completed counts, the number completed by each configuration alone, and failures by week and reason. Distinguish planning infeasibility, absence of a validated incumbent, and an invalid returned action. Record first-pass timeouts with accepted actions separately from timeouts that stop the path, and count budget exhaustion before the first pass. Retain the implemented prefix and record full-season profit as missing on stopped paths. Label profit estimates as conditional on joint completion and omit the estimate if the joint set is empty.
+
+\paragraph{Sample size and uncertainty.}
+For synthetic comparisons, plan 1,000 matched seasons per input setting. For 95\% intervals, resample complete matched paths as pairs. Report the number of attempted and jointly completed paths with the resulting estimates.
+
+\nextpass{Implement joint-completion reporting in the analysis runner and verify its counts against the weekly traces. Defer failure-inclusive accounting until an explicit continuation policy is implemented.}
+
+\section{Sensitivity Analysis and Scenario Tests}
+\label{app:sensitivity_scenarios}
+
+For each test record the baseline, the change, the policy and hiring regime, and the path-bank and seed identifiers. Use Section~\ref{app:policy_evaluation} for paired outcomes and completion counts. Within a scenario, evaluate policies on identical realized paths. Across scenarios that change the path, match on the underlying season and draws before applying the change.
+
+\subsection{Ripening Timing}
+\label{app:forecast_stress_tests}
+
+\subsubsection{Fixed-volume ripening shifts}
+
+Use the same padded calendar for the baseline and both shifts, with baseline ripening confined to interior harvest weeks. Hold contract windows and the harvest-close week fixed within each regime. Shift ripening by $\hsdelta=-1$ for one week earlier or $\hsdelta=1$ for one week later, with zero extension outside harvest.
+
+\[
+\hsF _\hsu ^{(\hsseasonpath ,\hsdelta )}=\hsF _{\hsu -\hsdelta }^{(\hsseasonpath ,0)},\qquad \hsu \in\hscT _\hsH ,
+\]
+The fixed-volume identity is
+\begin{equation}
+\sum_{\hsu \in\hscT _\hsH }\hsF _\hsu ^{(\hsseasonpath ,\hsdelta )}
+=\sum_{\hsu \in\hscT _\hsH }\hsF _\hsu ^{(\hsseasonpath ,0)},
+\qquad \forall \hsseasonpath ,\quad \hsdelta \in\{-1,1\}.
+\label{eq:timing_stress_volume}
+\end{equation}
+
+Use a predeclared reference profile $\hsphi_\hsu$ with the same interior support. At each issue week $\hssch$, shift the forecast template only from release week $\hssigma$ onward, with $\hsd_\hssch^{\hsdelta}=\hsdelta\Ind\{\hssch\ge\hssigma\}$. Scale the template using cumulative ripening observed through that issue. Use $\hssigma=-1$ for a preseason release and choose $\hssigma$ after the hiring cutoff under study for a late release.
+
+\[
+\widehat \hsF _{\hssch ,\hsu }^{(\hsseasonpath ,\hsdelta )}
+=\hsprofilescale _\hssch ^{(\hsseasonpath ,\hsdelta )}\,\hsphi _{\hsu -\hsd _\hssch ^{\hsdelta }},
+\qquad
+\hsprofilescale _\hssch ^{(\hsseasonpath ,\hsdelta )}=
+\begin{cases}
+\displaystyle\frac{\sum_{\hsv \in\hscT _\hsH ,\,\hsv \le \hssch }\hsF _\hsv ^{(\hsseasonpath ,\hsdelta )}}
+{\sum_{\hsv \in\hscT _\hsH ,\,\hsv \le \hssch }\hsphi _{\hsv -\hsd _\hssch ^{\hsdelta }}},
+& \text{if the denominator is positive},\\[4pt]
+1, & \text{otherwise}.
+\end{cases}
+\]
+
+Use scale one for preseason issues, zero forecasts outside harvest, and revisions from successive published forecasts.
+
+\nextpass{Align the timing generator with this release rule. Test both shift directions under preseason and post-cutoff releases. Verify volume preservation, forecast vintages, and that each release uses only crop observed through its issue week.}
+
+\subsection{Operating Parameter Sensitivities}
+
+Use the configured synthetic grids in \nolinkurl{study/design.json}, \nolinkurl{study/run_experiments.py}, and \nolinkurl{study/run_sensitivity.py}.
+
+\begin{table}[H]
+\centering\small
+\caption{Existing synthetic grids for operating parameter sensitivities}
+\label{tab:operating_sensitivity_grid}
+\linespread{1}\selectfont
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.22\linewidth}
+                               >{\raggedright\arraybackslash}p{.26\linewidth}
+                               >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Input} & \textbf{Grid} & \textbf{Comparison} \\
+\midrule
+Hiring lead time & 2, 3, and 4 weeks &
+With rolling horizon under \textit{Benchmark}, compare with 4 weeks within each budget setting. \\
+Seasonal spending cap & Uncapped and tight &
+Cross with lead time. Supply the tight cap as an input and verify that it can fund mandatory contracts. \\
+Labor productivity & $0.8$, $1$, and $1.2$ times baseline &
+Use rolling horizon in both baseline regimes on the same synthetic seasons. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{Backlog spoilage}
+\label{app:spoilage_sensitivity}
+
+The baseline carries all unharvested crop forward ($\hsbacklogretention=1$). For spoilage, apply $\hsbacklogretention$ to crop remaining after weekly harvest in both the simulator and the planner. Track the lost crop separately from surviving backlog.
+
+\nextpass{Choose the survival grid and specify which crop incurs the harvest-close charge. Implement the shared crop balance and audit it for conservation, recovery of the baseline at $\hsbacklogretention=1$, and a single harvest-close charge.}
+
+\subsection{Integer Scheduling and Forecast Rounding}
+\label{app:integer_schedule_sensitivity}
+
+Compare the baseline with two variants that both round future domestic availability to $\lfloor\overline\hsa_{\hst,\hst'}^\hsd+1/2\rfloor$ in scheduling and domestic-priority constraints. Keep future domestic schedules continuous in one variant and require integers in the other. The current week uses observed headcounts in all runs. The difference between the two rounded variants isolates the schedule domain.
+
+\nextpass{Implement the rounding and schedule-domain switches. Test that both rounded variants use identical planning inputs and that current-week domains and availability are unchanged.}
+
+\subsection{Hiring Flexibility Scenarios}
+\label{app:hiring_flexibility_scenarios}
+
+Section~\ref{sec:contracts} defines \textit{Benchmark} and \textit{Adaptive}. Here \textit{Fully Adaptive} ($\hssFA$) denotes the baseline \textit{Adaptive} regime. Use Table~\ref{tab:hiring_flexibility_scenarios} to compare adaptive starts with the additional flexibilities in duration and batch count.
+
+\begin{table}[H]
+\centering\small
+\caption{Intermediate hiring regimes for scenario analysis}
+\label{tab:hiring_flexibility_scenarios}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.29\textwidth} l l X@{}}
+\toprule
+\textbf{Regime} & \textbf{Allowed labels} & \textbf{Required labels} &
+\textbf{Permitted hiring contract windows $\hscA _\hsk ^\hsg $}\\
+\midrule
+\emph{Adaptive Batch Starts} ($\hssAS$) & $\hscK ^0$ & $\hscK ^0$ &
+$\{\hsj \in\hscA _\hsk ^{\hssord }:\hst _\hsj ^{\hssdur }=\hst _\hsk ^{\hssdur ,0}\}$\\
+\emph{Adaptive Batch Starts + Duration} ($\hssASD$) & $\hscK ^0$ & $\hscK ^0$ &
+$\hscA _\hsk ^{\hssord }$\\
+\emph{Adaptive Batch Starts + Count} ($\hssASC$) & $\hscK '$ & $\varnothing$ &
+$\{\hsj \in\hscA _\hsk ^{\hssord }:\hst _\hsj ^{\hssdur }=\hst _\hsk ^{\hssdur ,0}\}$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+In fixed-duration regimes, use the prescribed duration for every candidate. Check that each supplemental label has a valid duration and at least one admissible window. To isolate batch count, use a common prescribed duration in the compared arms. With heterogeneous durations, report the duration mix alongside the batch count.
+
+Every regime admits each prescribed \textit{Benchmark} window.
+
+\begin{equation}
+\hsj _\hsk ^0\in\hscA _\hsk ^\hsg ,
+\qquad \forall \hsk \in\hscK ^0,\ \text{every regime }\hsg .
+\label{eq:benchmark_window_reproduction}
+\end{equation}
+
+The two chains give the feasible-set checks for the duration and count branches, respectively.
+\begin{subequations}
+\label{eq:nesting}
+\begin{align}
+\hscF^{0}&\subseteq\hscF^{\hssAS}\subseteq\hscF^{\hssASD}\subseteq\hscF^{\hssFA},
+\label{eq:nesting:1}\\
+\hscF^{0}&\subseteq\hscF^{\hssAS}\subseteq\hscF^{\hssASC}\subseteq\hscF^{\hssFA}.
+\label{eq:nesting:4}
+\end{align}
+\end{subequations}
+
+Compare realized profit, finalized batch counts, durations, and guest workers hired. Hold the policy, forecast releases, physical inputs, and inherited orders fixed on each matched season.
+
+\nextpass{Freeze the supplemental-label catalog and run all five regimes on the same season bank. Verify window eligibility and the nesting checks before estimating the paired effects.}
+
+\end{APPENDICES}
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}
